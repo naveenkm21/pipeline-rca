@@ -64,7 +64,9 @@ class BgeEmbedder(Embedder):
         from sentence_transformers import SentenceTransformer  # heavy import, done lazily
 
         self.model = SentenceTransformer(model_name, device="cpu")
-        self.dim = int(self.model.get_sentence_embedding_dimension())
+        # sentence-transformers renamed this method; support both old and new versions
+        get_dim = getattr(self.model, "get_embedding_dimension", None) or self.model.get_sentence_embedding_dimension
+        self.dim = int(get_dim())
         self.name = model_name.split("/")[-1]
 
     def embed(self, texts: list[str]) -> np.ndarray:
