@@ -114,7 +114,7 @@ cd backend
 python -m app.evaluation.cli --modes all --scenarios suite:A --out results_A.json
 ```
 
-Metric definitions, denominators, threats to validity and the first measured results (Suite A, BGE embeddings, no LLM) are in [docs/EVALUATION.md](docs/EVALUATION.md#6-measured-results-preliminary). The benchmark is in-distribution and was designed by the same team that built the system, so its numbers do not measure performance on real pipelines.
+Metric definitions, denominators, threats to validity and the measured results for Suites A and B (BGE embeddings, no LLM) are in [docs/EVALUATION.md](docs/EVALUATION.md#6-measured-results-preliminary). The benchmark is in-distribution and was designed by the same team that built the system, so its numbers do not measure performance on real pipelines.
 
 ## Tests
 
