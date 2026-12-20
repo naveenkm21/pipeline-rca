@@ -124,3 +124,27 @@ How to read these numbers:
 * **Evidence precision of the full framework (70.5%) is lower than graph-only (87.5%)**, because it cites more supporting items (for example retrieved documents and profiles). Evidence recall is higher.
 * **Latency** is measured on one machine and includes the validation queries. It is useful only for comparing methods within this run.
 * The RAG baselines name a plausible asset among their top 3 in 57% of fault scenarios, but they mis-categorise the fault. Their "confident" answers therefore all count as false diagnoses under the definition in section 4.
+
+### 6.2 Suite B (concurrent harmless change)
+
+Run on **2026-12-14** with the CLI (`--modes all --scenarios all`), embeddings **bge-small-en-v1.5** (CPU), **no LLM**, Python 3.13.1, Windows 11; 192 runs in 407 s. The same run reproduced the Suite A table above exactly. Suite B has 8 scenarios: 7 with a fault and 1 control. Each one also deploys a semantically neutral commit (for example `lower(trim(status))` → `trim(lower(status))`) on another upstream model on the incident date. Steps are shown to one decimal place here.
+
+| Method | Loc. acc. (n=8) | Fault scen. (n=7) | Control (n=1) | Top-3 asset | Path recall | Evid. P | Evid. R | False diag. | Steps | Latency ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Conventional vector RAG | 0.0% | 0.0% | 0.0% | 57.1% | 25.9% | 5.0% | 28.6% | 100.0% | 1 | 44 |
+| Hybrid RAG (BM25 + vector) | 0.0% | 0.0% | 0.0% | 57.1% | 25.9% | 3.1% | 14.3% | 100.0% | 1 | 46 |
+| Graph-only dependency analysis | 62.5% | 71.4% | 0.0% | 100.0% | 94.3% | 68.8% | 64.3% | 37.5% | 0 | 7 |
+| Multi-agent without dependency-aware retrieval | 87.5% | 100.0% | 0.0% | 100.0% | 33.1% | 78.6% | 90.5% | 12.5% | 23.6 | 1,947 |
+| **Proposed framework (full)** | **100.0%** | **100.0%** | **100.0%** | 100.0% | 100.0% | 70.5% | 100.0% | **0.0%** | 11.5 | 1,019 |
+| Ablation: no dependency-aware retrieval | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 77.6% | 100.0% | 0.0% | 11.5 | 933 |
+| Ablation: no evidence correlation | 87.5% | 100.0% | 0.0% | 100.0% | 100.0% | 87.5% | 66.7% | 12.5% | 12.4 | 1,069 |
+| Ablation: no hypothesis validation | 75.0% | 85.7% | 0.0% | 100.0% | 100.0% | 61.7% | 95.2% | 25.0% | 8 | 748 |
+
+How to read these numbers:
+
+* **The concurrent change breaks graph-only analysis.** On fault scenarios it falls from 100% (Suite A) to 71.4% (5 of 7). In `missing_data_c` and `schema_change_c` it blames `stg_transactions`, the model that received the harmless commit, instead of the true root `raw_transactions`. Its false-diagnosis rate rises from 12.5% to 37.5%. This is the first result in which the agentic methods beat the lineage heuristic on fault localisation.
+* **Evidence-based methods are robust to the distractor.** The full framework, both multi-agent variants and the no-correlation ablation keep 100% on fault scenarios, because they inspect what each change does rather than only where it sits in the graph.
+* **Hypothesis validation matters under concurrency.** Without it, the framework misattributes `duplicate_records_c` to `raw_transactions` and also fails the control (75.0% overall versus 100%).
+* **Dependency-aware retrieval still shows no effect** on localisation: the full framework and its ablation score the same on Suite B as on Suite A. The null result holds on both suites.
+* **The control result rests on one scenario.** Only the full framework and the no-retrieval ablation call `no_technical_fault_c` correctly. With n=1, this column shows behaviour, not a rate.
+* **Small n again.** With 7 fault scenarios, one scenario moves fault accuracy by 14.3 points. Suite B is a stress test with a specific distractor design, not a representative sample.
