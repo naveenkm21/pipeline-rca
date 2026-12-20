@@ -109,7 +109,8 @@ class LLMClient:
                     r = http.get(f"{self.config.base_url}/api/tags")
                     r.raise_for_status()
                     models = [m.get("name") for m in r.json().get("models", [])]
-                    ok = any(m and m.startswith(self.config.model.split(":")[0]) for m in models)
+                    want = self.config.model if ":" in self.config.model else f"{self.config.model}:latest"
+                    ok = want in models
                     return {"ok": ok, "provider": "ollama", "models": models,
                             "detail": None if ok else f"model {self.config.model} not pulled (run: ollama pull {self.config.model})"}
                 base = self.config.base_url if self.config.base_url.endswith("/v1") else f"{self.config.base_url}/v1"
