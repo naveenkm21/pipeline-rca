@@ -120,6 +120,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button asChild size="sm" className="hidden sm:inline-flex">
             <Link href="/investigations/new"><PlusCircle /> New investigation</Link>
           </Button>
+          <Button asChild size="icon" className="sm:hidden">
+            <Link href="/investigations/new" aria-label="New investigation"><PlusCircle /></Link>
+          </Button>
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

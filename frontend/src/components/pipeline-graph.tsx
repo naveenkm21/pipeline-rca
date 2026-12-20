@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   Background, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, useReactFlow, type Edge, type Node, type NodeProps,
 } from "@xyflow/react"
@@ -14,7 +14,34 @@ const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   source: Database, staging: Layers, transformation: FileCode2, aggregate: BarChart3, dashboard: LayoutDashboard,
 }
 
-type NodeData = GraphNode & { state: "root" | "path" | "selected" | "upstream" | "downstream" | "dim" | "normal" }
+type Direction = "LR" | "TB"
+type NodeData = GraphNode & { state: "root" | "path" | "selected" | "upstream" | "downstream" | "dim" | "normal"; dir: Direction }
+
+// Layout grid (px, in graph space) for each orientation.
+const NODE_W = 200
+const NODE_H = 72
+const GAP = { LR: { layer: 235, row: 95 }, TB: { layer: 115, row: 225 } }
+
+/** Pick the orientation that fits the container at the larger zoom, so labels stay readable. */
+function pickDirection(layers: number, widest: number, w: number, h: number): Direction {
+  if (!w || !h) return "LR"
+  const zoom = (gw: number, gh: number) => Math.min(w / gw, h / gh)
+  const lr = zoom((layers - 1) * GAP.LR.layer + NODE_W, (widest - 1) * GAP.LR.row + NODE_H)
+  const tb = zoom((widest - 1) * GAP.TB.row + NODE_W, (layers - 1) * GAP.TB.layer + NODE_H)
+  return tb > lr * 1.15 ? "TB" : "LR"
+}
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const on = () => setReduced(mq.matches)
+    on()
+    mq.addEventListener("change", on)
+    return () => mq.removeEventListener("change", on)
+  }, [])
+  return reduced
+}
 
 function AssetNode({ data }: NodeProps<Node<NodeData>>) {
   const Icon = TYPE_ICON[data.asset_type] ?? FileCode2
@@ -31,7 +58,7 @@ function AssetNode({ data }: NodeProps<Node<NodeData>>) {
         data.state === "dim" && "opacity-40",
       )}
     >
-      <Handle type="target" position={Position.Left} className="!bg-muted-foreground" />
+      <Handle type="target" position={data.dir === "TB" ? Position.Top : Position.Left} className="!bg-muted-foreground" />
       <div className="flex items-center gap-1.5">
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="truncate text-xs font-semibold">{data.name}</span>
@@ -53,7 +80,7 @@ function AssetNode({ data }: NodeProps<Node<NodeData>>) {
           </span>
         )}
       </div>
-      <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />
+      <Handle type="source" position={data.dir === "TB" ? Position.Bottom : Position.Right} className="!bg-muted-foreground" />
     </div>
   )
 }
@@ -106,13 +133,31 @@ export function PipelineGraph({
 }) {
   const { resolvedTheme } = useTheme()
   const box = useRef<HTMLDivElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const byLayer = useMemo(() => {
+    const out: Record<number, GraphNode[]> = {}
+    for (const n of graph.nodes) (out[n.layer] ??= []).push(n)
+    for (const ns of Object.values(out)) ns.sort((a, b) => a.key.localeCompare(b.key))
+    return out
+  }, [graph])
+  const dir = pickDirection(Object.keys(byLayer).length, Math.max(1, ...Object.values(byLayer).map((ns) => ns.length)), size.w, size.h)
   const { nodes, edges } = useMemo(() => {
-    const byLayer: Record<number, GraphNode[]> = {}
-    for (const n of graph.nodes) (byLayer[n.layer] ??= []).push(n)
     const pos: Record<string, { x: number; y: number }> = {}
+    const g = GAP[dir]
     for (const [layer, ns] of Object.entries(byLayer)) {
-      ns.sort((a, b) => a.key.localeCompare(b.key))
-      ns.forEach((n, i) => (pos[n.key] = { x: Number(layer) * 235, y: i * 95 - ((ns.length - 1) * 95) / 2 }))
+      ns.forEach((n, i) => {
+        const along = Number(layer) * g.layer
+        const across = i * g.row - ((ns.length - 1) * g.row) / 2
+        pos[n.key] = dir === "TB" ? { x: across, y: along } : { x: along, y: across }
+      })
     }
     const path = new Set(highlightPath)
     const pathEdges = new Set(highlightPath.slice(1).map((k, i) => `${highlightPath[i]}->${k}`))
@@ -125,7 +170,7 @@ export function PipelineGraph({
       else if (focusing) state = up.has(n.key) ? "upstream" : down.has(n.key) ? "downstream" : "dim"
       else if (rootKey && n.key === rootKey) state = "root"
       else if (path.size) state = path.has(n.key) ? "path" : "dim"
-      return { id: n.key, type: "asset", position: pos[n.key], data: { ...n, state } }
+      return { id: n.key, type: "asset", position: pos[n.key], data: { ...n, state, dir } }
     })
     const edges: Edge[] = graph.edges.map((e) => {
       const id = `${e.source}->${e.target}`
@@ -136,7 +181,7 @@ export function PipelineGraph({
       const declaredOnly = e.provenance.includes("dbt") && !e.provenance.includes("openlineage") && graph.edges.some((x) => x.provenance.includes("openlineage"))
       const color = onPath ? "var(--primary)" : inFocus && focusing ? "oklch(0.65 0.13 230)" : "var(--muted-foreground)"
       return {
-        id, source: e.source, target: e.target, animated: onPath,
+        id, source: e.source, target: e.target, animated: onPath && !reducedMotion,
         style: { stroke: color, strokeWidth: onPath ? 2.2 : 1.2, strokeDasharray: runtimeOnly ? "6 4" : declaredOnly ? "2 3" : undefined, opacity: (path.size && !onPath && !focusing) || (focusing && !inFocus) ? 0.35 : 1 },
         markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
         label: undefined,
@@ -144,17 +189,18 @@ export function PipelineGraph({
       }
     })
     return { nodes, edges }
-  }, [graph, highlightPath, rootKey, selected, focus])
+  }, [graph, byLayer, dir, reducedMotion, highlightPath, rootKey, selected, focus])
 
   return (
     <div ref={box} className="overflow-hidden rounded-lg border bg-muted/20" style={{ height }}>
       <ReactFlow
+        key={dir /* remount so the initial fitView uses the new layout */}
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.15 }}
         minZoom={0.2} maxZoom={2} nodesDraggable nodesConnectable={false} forceColorMode={resolvedTheme === "dark" ? "dark" : "light"}
         onNodeClick={(_, n) => onSelect?.(n.id === selected ? null : n.id)} onPaneClick={() => onSelect?.(null)}
         proOptions={{ hideAttribution: true }}
       >
-        <FitOnResize target={box} depKey={graph.nodes.map((n) => n.key).join(",")} />
+        <FitOnResize target={box} depKey={dir + graph.nodes.map((n) => n.key).join(",")} />
         <Background gap={18} size={1} />
         <Controls showInteractive={false} />
         <MiniMap pannable zoomable className="!hidden lg:!block" style={{ width: 140, height: 90 }} nodeStrokeWidth={2} />

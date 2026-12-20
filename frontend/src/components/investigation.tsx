@@ -222,7 +222,7 @@ export function MetricChart({ obs }: { obs: MetricObservation }) {
           <YAxis tick={{ fontSize: 11 }} width={64} stroke="var(--muted-foreground)" tickFormatter={(v) => Intl.NumberFormat(undefined, { notation: "compact" }).format(v)} />
           <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
             formatter={(v) => [num(v as number), obs.column]} />
-          <Line type="monotone" dataKey="value" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} isAnimationActive={false} />
+          <Line type="linear" dataKey="value" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} isAnimationActive={false} />
           {last?.value != null && <ReferenceDot x={obs.date.slice(5)} y={last.value} r={5} fill="var(--chart-5)" stroke="none" />}
         </LineChart>
       </ResponsiveContainer>
