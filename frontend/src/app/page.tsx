@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import {
-  Activity, ArrowRight, Bot, CheckCircle2, FileSearch, GitBranch, Network, SearchCheck, ShieldCheck, Workflow,
+  Activity, ArrowRight, Bot, CheckCircle2, FileSearch, GitBranch, Network, SearchCheck, ShieldCheck,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -49,9 +49,6 @@ export default function Landing() {
       <main>
         <section className="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 lg:pt-20">
           <div className="max-w-3xl">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs text-muted-foreground">
-              <Workflow className="size-3.5" /> Research prototype · Data governance &amp; AI
-            </p>
             <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
               Find out <span className="text-primary">why</span> a business metric changed, not just that it changed.
             </h1>
