@@ -74,6 +74,8 @@ docker compose up --build
 
 This starts PostgreSQL 16, the backend (migrations run on start) and the frontend on ports 5432 (internal), 8000 and 3000. Set `INSTALL_ML=false` in `.env` to build a smaller backend image without torch; it then uses the hashing embedder.
 
+If port 3000 is already in use, set `FRONTEND_PORT` (for example `FRONTEND_PORT=3100`) and add the matching origin to `CORS_ORIGINS` (`CORS_ORIGINS=http://localhost:3100`) in `.env`. The first build downloads CPU-only torch and takes several minutes.
+
 ## Using the app
 
 | Page | What you can do |
@@ -98,7 +100,16 @@ ollama pull qwen2.5:3b-instruct
 
 Then either set `LLM_PROVIDER=ollama` in `backend/.env`, or choose **Settings → AI model → Ollama** in the app. Any OpenAI-compatible server (llama.cpp, vLLM, LM Studio, or a hosted API) works with `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL` and `LLM_API_KEY`. The key is read only from the server environment and is never stored per user or returned by the API.
 
-> The LLM integration is implemented, but it has **not been tested against a live model** in this environment, because Ollama was not installed. All results reported so far use `LLM_PROVIDER=none`.
+Tested on 2026-12-20 with `qwen2.5:3b-instruct` on Ollama 0.18.2 (CPU only), with the Docker Compose stack:
+
+- The connection test in Settings passes, and all three LLM steps run: incident extraction (when the rule-based parser misses fields), extra hypotheses, and the narrative.
+- On the demo's sample incident the LLM proposes an extra hypothesis and writes a narrative. The root cause and conclusion are identical with and without the LLM, because LLM hypotheses are validated like all others and never override the evidence.
+- A vague incident with no metric, direction or percentage ("the money figures look way lower… roughly a third gone") is filled in by the LLM extraction.
+- A two-scenario evaluation with the LLM on (vector RAG, hybrid RAG, full framework) completes; the full framework still localises both faults.
+- On CPU an investigation takes about 50 s with the LLM against about 2 s without. The first call also loads the model, so keep `LLM_TIMEOUT_SECONDS` at 120 or more; with the old 60 s default the hypothesis call timed out once and the run continued without it. A GPU makes this much faster.
+- When the backend runs in Docker and Ollama runs elsewhere on the same machine, use `LLM_BASE_URL=http://host.docker.internal:11434`.
+
+The evaluation numbers in [docs/EVALUATION.md](docs/EVALUATION.md) still use `LLM_PROVIDER=none`.
 
 ## Evaluation
 
@@ -123,9 +134,9 @@ cd backend
 python -m pytest
 ```
 
-The suite has 40 tests:
+The suite has 41 tests:
 - SQL safety: the validator, the read-only executor, and attempted destructive statements.
-- Lineage and SQL analysis.
+- Lineage and SQL analysis, and the LLM connection check.
 - Agents end to end on generated scenarios.
 - The API: auth, ownership isolation, uploads, investigations, the report and the PDF.
 
@@ -178,13 +189,13 @@ docs/      ARCHITECTURE.md, API.md, EVALUATION.md
 
 Tested in this environment (Windows 11, Python 3.13, Node 22):
 - the backend test suite;
-- Alembic migrations on SQLite;
+- Alembic migrations on SQLite and on PostgreSQL 16;
+- Docker Compose (PostgreSQL 16, backend with BGE embeddings, frontend), on 2026-12-20: images build, migrations apply, and a scripted API test passes 29 of 29 checks (register, demo investigation, report and PDF, SSE, sample pipeline, uploads, evidence, ownership isolation, re-run, an evaluation experiment, delete), as does the demo investigation in the browser;
 - the frontend production build;
 - an end-to-end browser run: register, demo investigation, report, explorer, evidence, history, settings, and an evaluation experiment.
 
 **Not yet tested:**
-- PostgreSQL and Docker Compose (the Docker daemon was unavailable);
-- a live Ollama or OpenAI-compatible LLM;
+- an OpenAI-compatible LLM endpoint (Ollama is tested);
 - Render or Vercel deployment.
 
 Other limitations:
