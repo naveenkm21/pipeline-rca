@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Loader2, PlusCircle, Workflow, XCircle } from "lucide-react"
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Loader2, Workflow, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -33,8 +33,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader title={`Welcome${user ? `, ${user.full_name.split(" ")[0]}` : ""}`}
-        description="Overview of your investigations and registered pipelines."
-        actions={<Button asChild><Link href="/investigations/new"><PlusCircle /> New investigation</Link></Button>} />
+        description="Overview of your investigations and registered pipelines." />
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading && !data && <LoadingBlock rows={4} />}
       {data && (
@@ -62,8 +61,8 @@ export default function DashboardPage() {
                         <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
                         <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--muted)" }} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Bar dataKey="created" name="Started" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
-                        <Bar dataKey="completed" name="Completed" fill="var(--chart-2)" radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="created" name="Started" fill="var(--chart-1)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                        <Bar dataKey="completed" name="Completed" fill="var(--chart-3)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

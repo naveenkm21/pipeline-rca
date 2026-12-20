@@ -19,6 +19,7 @@ import { ConfirmButton } from "@/components/confirm"
 import { api, ApiError, streamEvents } from "@/lib/api"
 import { useApi } from "@/lib/use-api"
 import { categoryLabel, fmtDate, MODE_LABELS, pctPoints, parseTs } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import type { InvestigationDetail, Pipeline, Report } from "@/lib/types"
 
 export default function WorkspacePage() {
@@ -101,8 +102,8 @@ export default function WorkspacePage() {
         description={<span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={inv.status} />
           {inv.conclusion && <StatusBadge status={inv.conclusion} />}
-          <span>{inv.pipeline_name ?? "—"}</span>·<span>{MODE_LABELS[inv.mode] ?? inv.mode}</span>·<span>{fmtDate(inv.created_at)}</span>
-          {live === "sse" && <Badge variant="outline" className="gap-1"><span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> live</Badge>}
+          <span>{[inv.pipeline_name ?? "—", MODE_LABELS[inv.mode] ?? inv.mode, fmtDate(inv.created_at)].join(" · ")}</span>
+          {live === "sse" && <Badge variant="outline" className="gap-1"><span className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" /> live</Badge>}
           {live === "poll" && active && <Badge variant="outline">polling</Badge>}
         </span>}
         actions={<>
@@ -116,6 +117,17 @@ export default function WorkspacePage() {
 
       {inv.status === "failed" && (
         <Alert variant="destructive" className="mb-6"><AlertTitle>The investigation failed</AlertTitle><AlertDescription>{inv.error}</AlertDescription></Alert>
+      )}
+
+      {rep && (
+        <Alert className={cn("mb-6", rep.conclusion === "inconclusive" ? "border-amber-500/40" : "border-emerald-500/40")}>
+          <ClipboardList />
+          <AlertTitle>{rep.headline}</AlertTitle>
+          <AlertDescription>
+            <p>{rep.uncertainty}</p>
+            <Link href={`/investigations/${id}/report`} className="mt-1 text-primary underline-offset-4 hover:underline">Open the full report</Link>
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
@@ -147,16 +159,6 @@ export default function WorkspacePage() {
         </div>
 
         <div className="min-w-0 space-y-6">
-          {rep && (
-            <Alert className={rep.conclusion === "inconclusive" ? "border-amber-500/40" : "border-emerald-500/40"}>
-              <ClipboardList />
-              <AlertTitle>{rep.headline}</AlertTitle>
-              <AlertDescription>
-                <p>{rep.uncertainty}</p>
-                <Link href={`/investigations/${id}/report`} className="mt-1 text-primary underline-offset-4 hover:underline">Open the full report</Link>
-              </AlertDescription>
-            </Alert>
-          )}
 
           <Tabs defaultValue="overview">
             <TabsList className="w-full flex-wrap justify-start sm:w-auto">

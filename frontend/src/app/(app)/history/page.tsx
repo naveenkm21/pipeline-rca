@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import { GitCompare, History, PlusCircle, Search, Trash2, X } from "lucide-react"
+import { GitCompare, History, Search, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -59,7 +59,6 @@ export default function HistoryPage() {
       <PageHeader title="Investigation history" description="Open, compare, export or delete past investigations."
         actions={<>
           <Button variant="outline" disabled={selected.length !== 2} onClick={() => setComparing(true)}><GitCompare /> Compare {selected.length}/2</Button>
-          <Button asChild><Link href="/investigations/new"><PlusCircle /> New</Link></Button>
         </>} />
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading && !data && <LoadingBlock rows={5} />}
@@ -108,11 +107,11 @@ export default function HistoryPage() {
                     <TableRow>
                       <TableHead className="w-8"><span className="sr-only">Select for comparison</span></TableHead>
                       <TableHead>Investigation</TableHead>
-                      <TableHead>Pipeline</TableHead>
+                      <TableHead className="hidden xl:table-cell">Pipeline</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Root cause</TableHead>
-                      <TableHead>Mode</TableHead>
-                      <TableHead>Created</TableHead>
+                      <TableHead className="hidden 2xl:table-cell">Mode</TableHead>
+                      <TableHead className="hidden xl:table-cell">Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -123,12 +122,16 @@ export default function HistoryPage() {
                         <TableRow key={i.id} data-state={selected.includes(i.id) ? "selected" : undefined}>
                           <TableCell><Checkbox checked={selected.includes(i.id)} onCheckedChange={() => toggle(i.id)} aria-label={`Select ${i.title} for comparison`} /></TableCell>
                           <TableCell className="max-w-72"><Link href={`/investigations/${i.id}`} className="block truncate font-medium hover:underline">{i.title}</Link>
-                            {i.metric && <span className="text-xs text-muted-foreground">{i.metric}</span>}</TableCell>
-                          <TableCell className="max-w-48 truncate">{i.pipeline_name ?? "—"}</TableCell>
+                            <span className="block text-xs text-muted-foreground">
+                              {i.metric}
+                              {/* Pipeline and date columns are hidden below xl; keep the date visible under the title. */}
+                              <span className="xl:hidden">{i.metric ? " · " : ""}{fmtDate(i.created_at)}</span>
+                            </span></TableCell>
+                          <TableCell className="hidden max-w-48 truncate xl:table-cell">{i.pipeline_name ?? "—"}</TableCell>
                           <TableCell><StatusBadge status={i.status === "completed" ? i.conclusion ?? i.status : i.status} /></TableCell>
                           <TableCell className="max-w-48 truncate">{i.status === "completed" ? categoryLabel(i.root_cause_category) : "—"}</TableCell>
-                          <TableCell className="text-xs">{MODE_LABELS[i.mode] ?? i.mode}</TableCell>
-                          <TableCell className="text-xs whitespace-nowrap">{fmtDate(i.created_at)}</TableCell>
+                          <TableCell className="hidden text-xs 2xl:table-cell">{MODE_LABELS[i.mode] ?? i.mode}</TableCell>
+                          <TableCell className="hidden text-xs whitespace-nowrap xl:table-cell">{fmtDate(i.created_at)}</TableCell>
                           <TableCell className="text-right whitespace-nowrap">
                             <Button variant="ghost" size="sm" asChild><Link href={`/investigations/${i.id}`}>Open</Link></Button>
                             {i.status === "completed" && <Button variant="ghost" size="sm" asChild><Link href={`/investigations/${i.id}/report`}>Report</Link></Button>}
