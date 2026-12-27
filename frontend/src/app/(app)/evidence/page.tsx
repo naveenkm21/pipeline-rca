@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { FileSearch, Search, ShieldAlert, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -59,12 +58,11 @@ export default function EvidencePage() {
 
   return (
     <>
-      <PageHeader title="Evidence repository" description="All uploaded and sample artefacts, typed, chunked and indexed for hybrid retrieval." />
-      <Card>
-        <CardContent className="space-y-4">
+      <PageHeader title="Evidence" description="All uploaded and sample artefacts, typed, chunked and indexed for hybrid retrieval." />
+      <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             <div className="relative min-w-56 flex-1">
-              <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+              <Search className="absolute top-1/2 left-2.5 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input placeholder="Search file names and content" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" maxLength={200} aria-label="Search evidence" />
             </div>
             <Select value={type} onValueChange={setType}>
@@ -87,9 +85,9 @@ export default function EvidencePage() {
           {loading && !data && <LoadingBlock rows={4} />}
           {data && (data.documents.length === 0 ? (
             <EmptyState icon={FileSearch} title={q || type !== "all" || pipeline !== "all" ? "No documents match" : "No evidence yet"}
-              description="Upload artefacts in the Pipeline explorer or attach files to an investigation." />
+              description="Upload artefacts on the Pipelines page or attach files to an investigation." />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -120,8 +118,7 @@ export default function EvidencePage() {
               <p className="mt-2 text-xs text-muted-foreground">{data.documents.length} document(s)</p>
             </div>
           ))}
-        </CardContent>
-      </Card>
+      </div>
       {open && <DocDialog id={open} q={debounced} onClose={() => setOpen(null)} />}
     </>
   )
@@ -156,7 +153,7 @@ function DocDialog({ id, q, onClose }: { id: string; q: string; onClose: () => v
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       <span>#{c.index}</span>{c.start_line != null && <span>lines {c.start_line}–{c.end_line}</span>}
                       {c.asset_keys.map((k) => <Badge key={k} variant="outline" className="font-mono">{k}</Badge>)}
-                      {c.flags.map((f) => <Badge key={f} variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-300">{f.replace(/_/g, " ")}</Badge>)}
+                      {c.flags.map((f) => <Badge key={f} variant="outline" className="border-amber-500/50 text-warn">{f.replace(/_/g, " ")}</Badge>)}
                     </div>
                     <Code className="max-h-56 whitespace-pre-wrap">{c.content}</Code>
                   </div>
