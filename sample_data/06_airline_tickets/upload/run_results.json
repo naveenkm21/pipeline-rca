@@ -1,0 +1,48 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "generated_at": "2026-12-01T02:30:00Z"
+ },
+ "results": [
+  {
+   "unique_id": "test.airline_tickets.unique_stg_bookings_booking_id",
+   "asset_key": "stg_bookings",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-01T02:31:00Z"
+  },
+  {
+   "unique_id": "test.airline_tickets.not_null_stg_bookings_ticket_price",
+   "asset_key": "stg_bookings",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-01T02:31:00Z"
+  },
+  {
+   "unique_id": "test.airline_tickets.accepted_range_stg_bookings_ticket_price",
+   "asset_key": "stg_bookings",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-01T02:31:00Z"
+  },
+  {
+   "unique_id": "test.airline_tickets.expect_row_count_raw_bookings",
+   "asset_key": "raw_bookings",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-01T02:31:00Z"
+  },
+  {
+   "unique_id": "test.airline_tickets.not_null_stg_crew_roster_roster_id",
+   "asset_key": "stg_crew_roster",
+   "status": "fail",
+   "failures": 2,
+   "message": "Got 2 results, configured to fail if != 0",
+   "run_at": "2026-12-01T02:31:00Z"
+  }
+ ]
+}

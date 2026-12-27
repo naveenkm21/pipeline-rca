@@ -1,0 +1,746 @@
+[
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-29T02:11:00Z",
+  "run": {
+   "runId": "68ce4d34-70cd-acd9-e9ab-f43b7c6c209c",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-28T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.stg_bookings"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.bookings"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_bookings",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 346
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-29T02:12:00Z",
+  "run": {
+   "runId": "8c1fc1b4-2e44-bbb0-0a2f-3af41ad83880",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-28T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.dim_routes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.routes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_routes",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-29T02:13:00Z",
+  "run": {
+   "runId": "0c8e8ca5-70d9-daa8-a19d-dea7f384c42b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-28T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.dim_fare_classes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.fare_classes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_fare_classes",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-29T02:14:00Z",
+  "run": {
+   "runId": "225f53e4-b28a-c7f7-5b40-f9519c919227",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-28T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.int_booking_routes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_bookings"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_routes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_booking_routes",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 319
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-29T02:15:00Z",
+  "run": {
+   "runId": "bcba6094-ec3c-fdeb-8c07-5827d73bfce8",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-28T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.fct_ticket_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_booking_routes"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_fare_classes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_ticket_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 319
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-29T02:16:00Z",
+  "run": {
+   "runId": "3c91b80c-9c84-51d8-01ff-a4bd7b09b418",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-28T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.agg_daily_ticket_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_ticket_sales"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_ticket_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-29T02:17:00Z",
+  "run": {
+   "runId": "e9513ae1-2130-237e-a6a1-ac0e17789a1b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-28T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.stg_crew_roster"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.crew_roster"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_crew_roster",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-30T02:11:00Z",
+  "run": {
+   "runId": "6274dd26-b04f-a37c-f666-8140a0d15d90",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-29T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.stg_bookings"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.bookings"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_bookings",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 328
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-30T02:12:00Z",
+  "run": {
+   "runId": "c14b482b-6cea-ebb1-b4e5-63255bf9d2fd",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-29T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.dim_routes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.routes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_routes",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-30T02:13:00Z",
+  "run": {
+   "runId": "5ef0dd72-5ec2-3b65-62f6-af7845c95262",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-29T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.dim_fare_classes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.fare_classes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_fare_classes",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-30T02:14:00Z",
+  "run": {
+   "runId": "02c5add4-5e06-7c1e-c04e-ae97bf6f6f25",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-29T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.int_booking_routes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_bookings"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_routes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_booking_routes",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 303
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-30T02:15:00Z",
+  "run": {
+   "runId": "29e9fe73-420f-7b00-62bb-cf466f9a1897",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-29T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.fct_ticket_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_booking_routes"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_fare_classes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_ticket_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 303
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-30T02:16:00Z",
+  "run": {
+   "runId": "cb8eed9e-0a2c-1d21-e645-1823f3e8e8fc",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-29T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.agg_daily_ticket_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_ticket_sales"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_ticket_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-30T02:17:00Z",
+  "run": {
+   "runId": "1ea4884c-bee6-9761-af36-36d4bb17a9ce",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-29T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.stg_crew_roster"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.crew_roster"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_crew_roster",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-01T02:11:00Z",
+  "run": {
+   "runId": "12611eda-1073-1966-120e-5a9e3c84b0d5",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.stg_bookings"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.bookings"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_bookings",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 354
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-01T02:12:00Z",
+  "run": {
+   "runId": "29a8de12-5bf9-4bef-f711-699345c070fc",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.dim_routes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.routes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_routes",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-01T02:13:00Z",
+  "run": {
+   "runId": "680c1b5d-eb37-f18b-22e7-d3cb06f5297c",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.dim_fare_classes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.fare_classes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_fare_classes",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-01T02:14:00Z",
+  "run": {
+   "runId": "a7ddce0c-6804-7cb9-cf7e-74ace22825b7",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.int_booking_routes"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_bookings"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_routes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_booking_routes",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 327
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-01T02:15:00Z",
+  "run": {
+   "runId": "da044d0d-41ed-75df-fa06-08f94955a594",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.fct_ticket_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_booking_routes"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_fare_classes"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_ticket_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 327
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "START",
+  "eventTime": "2026-12-01T02:16:00Z",
+  "run": {
+   "runId": "4029b111-50b2-c51e-53e6-c30d378868a1",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.agg_daily_ticket_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_ticket_sales"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_ticket_sales",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "FAIL",
+  "eventTime": "2026-12-01T02:17:00Z",
+  "run": {
+   "runId": "4029b111-50b2-c51e-53e6-c30d378868a1",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    },
+    "errorMessage": {
+     "message": "Out of Memory Error: failed to allocate data of size 512.0 MiB (7.1 GiB/7.1 GiB used)",
+     "programmingLanguage": "SQL"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.agg_daily_ticket_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_ticket_sales"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_ticket_sales",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-01T02:17:00Z",
+  "run": {
+   "runId": "2423bec9-8a2e-069f-b990-0ae6830b1285",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-30T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "airline_tickets",
+   "name": "dbt.stg_crew_roster"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.crew_roster"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_crew_roster",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ }
+]

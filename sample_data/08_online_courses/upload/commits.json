@@ -1,0 +1,47 @@
+{
+ "repository": "git@example.com:data/online_courses.git",
+ "commits": [
+  {
+   "sha": "f9e1bc5e947d8485343132cba9168f8b94828471",
+   "author": "a.okafor",
+   "date": "2026-12-05T11:04:00Z",
+   "message": "fct_course_sales: add subject",
+   "files": [
+    {
+     "path": "models/marts/fct_course_sales.sql",
+     "before": "select\n    e.enrolment_id,\n    e.event_date,\n    e.plan,\n    e.price_paid\nfrom {{ ref('stg_enrolments') }} as e\nleft join {{ ref('dim_courses') }} as c\n    on e.course_id = c.course_id\nwhere e.enrolment_status = 'paid'\n",
+     "after": "select\n    e.enrolment_id,\n    e.event_date,\n    e.plan,\n    c.subject,\n    e.price_paid\nfrom {{ ref('stg_enrolments') }} as e\nleft join {{ ref('dim_courses') }} as c\n    on e.course_id = c.course_id\nwhere e.enrolment_status = 'paid'\n",
+     "diff": "--- a/models/marts/fct_course_sales.sql\n+++ b/models/marts/fct_course_sales.sql\n@@ -2,6 +2,7 @@\n     e.enrolment_id,\n     e.event_date,\n     e.plan,\n+    c.subject,\n     e.price_paid\n from {{ ref('stg_enrolments') }} as e\n left join {{ ref('dim_courses') }} as c"
+    }
+   ]
+  },
+  {
+   "sha": "9fc4064d334e14f247fa9069dc7b348200a17669",
+   "author": "k.tan",
+   "date": "2026-12-20T12:31:00Z",
+   "message": "stg_support_tickets: round ticket_count",
+   "files": [
+    {
+     "path": "models/staging/stg_support_tickets.sql",
+     "before": "select\n    ticket_id,\n    event_date,\n    ticket_count\nfrom {{ source('raw', 'support_tickets') }}\n",
+     "after": "select\n    ticket_id,\n    event_date,\n    round(ticket_count, 0) as ticket_count\nfrom {{ source('raw', 'support_tickets') }}\n",
+     "diff": "--- a/models/staging/stg_support_tickets.sql\n+++ b/models/staging/stg_support_tickets.sql\n@@ -1,5 +1,5 @@\n select\n     ticket_id,\n     event_date,\n-    ticket_count\n+    round(ticket_count, 0) as ticket_count\n from {{ source('raw', 'support_tickets') }}"
+    }
+   ]
+  },
+  {
+   "sha": "cedf05f04903e6fcdf9df803a21811bea2f06022",
+   "author": "dev.sharma",
+   "date": "2026-12-20T16:48:00Z",
+   "message": "fct_course_sales: style fix, add parentheses",
+   "files": [
+    {
+     "path": "models/marts/fct_course_sales.sql",
+     "before": "select\n    e.enrolment_id,\n    e.event_date,\n    e.plan,\n    c.subject,\n    e.price_paid\nfrom {{ ref('stg_enrolments') }} as e\nleft join {{ ref('dim_courses') }} as c\n    on e.course_id = c.course_id\nwhere e.enrolment_status = 'paid'\n",
+     "after": "select\n    e.enrolment_id,\n    e.event_date,\n    e.plan,\n    c.subject,\n    e.price_paid\nfrom {{ ref('stg_enrolments') }} as e\nleft join {{ ref('dim_courses') }} as c\n    on e.course_id = c.course_id\nwhere (e.enrolment_status = 'paid')\n",
+     "diff": "--- a/models/marts/fct_course_sales.sql\n+++ b/models/marts/fct_course_sales.sql\n@@ -7,4 +7,4 @@\n from {{ ref('stg_enrolments') }} as e\n left join {{ ref('dim_courses') }} as c\n     on e.course_id = c.course_id\n-where e.enrolment_status = 'paid'\n+where (e.enrolment_status = 'paid')"
+    }
+   ]
+  }
+ ]
+}

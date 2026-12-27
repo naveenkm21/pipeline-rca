@@ -1,0 +1,512 @@
+[
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-14T02:11:00Z",
+  "run": {
+   "runId": "398ca17c-5d7c-99e4-d0a8-2ee7290bf0b6",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-13T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.stg_basket_lines"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.basket_lines"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_basket_lines",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 472
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-14T02:12:00Z",
+  "run": {
+   "runId": "62a8be0c-b84f-fd6c-79b3-70792a905374",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-13T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.dim_products"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.products"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_products",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-14T02:13:00Z",
+  "run": {
+   "runId": "44df83a8-6dbe-7e7a-9fcf-2a2f14197e4c",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-13T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.fct_sold_lines"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_basket_lines"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_products"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_sold_lines",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 452
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-14T02:14:00Z",
+  "run": {
+   "runId": "c2f945f7-57ba-d319-cad2-c9f61dc6401d",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-13T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.agg_daily_units"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_sold_lines"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_units",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-14T02:15:00Z",
+  "run": {
+   "runId": "19660cb8-8c3d-7ecb-2fcd-b05e1c50f124",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-13T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.stg_supplier_deliveries"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.supplier_deliveries"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_supplier_deliveries",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-15T02:11:00Z",
+  "run": {
+   "runId": "a7c3dbe7-39f8-4798-2cb6-f9829eaefd3a",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-14T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.stg_basket_lines"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.basket_lines"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_basket_lines",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 489
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-15T02:12:00Z",
+  "run": {
+   "runId": "b909767a-4fb1-35f3-55d4-1a6874b54f1f",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-14T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.dim_products"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.products"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_products",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-15T02:13:00Z",
+  "run": {
+   "runId": "81c9983e-3bce-5bcb-d5f7-0d180a085e66",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-14T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.fct_sold_lines"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_basket_lines"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_products"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_sold_lines",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 464
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-15T02:14:00Z",
+  "run": {
+   "runId": "c66b2c52-b072-073f-fdd2-2cc1132393e4",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-14T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.agg_daily_units"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_sold_lines"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_units",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-15T02:15:00Z",
+  "run": {
+   "runId": "1ab04faf-4d6f-5c7b-27ad-d7255da5af1c",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-14T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.stg_supplier_deliveries"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.supplier_deliveries"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_supplier_deliveries",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-16T02:11:00Z",
+  "run": {
+   "runId": "b8b8d9c9-9e8a-72c9-ee98-fad7766fa132",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-15T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.stg_basket_lines"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.basket_lines"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_basket_lines",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 498
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-16T02:12:00Z",
+  "run": {
+   "runId": "c4956915-e5f6-c58e-6b55-f30e4a3822a3",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-15T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.dim_products"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.products"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_products",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-16T02:13:00Z",
+  "run": {
+   "runId": "bef2b733-5316-963a-85e6-fb1e81b60943",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-15T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.fct_sold_lines"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_basket_lines"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_products"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_sold_lines",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 480
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-16T02:14:00Z",
+  "run": {
+   "runId": "542127f7-f984-2ece-2b25-4281ed8e5343",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-15T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.agg_daily_units"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_sold_lines"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_units",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-16T02:15:00Z",
+  "run": {
+   "runId": "eb1296da-b064-13fa-328a-6333b5cbe4e2",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-15T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "supermarket_units",
+   "name": "dbt.stg_supplier_deliveries"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.supplier_deliveries"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_supplier_deliveries",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ }
+]

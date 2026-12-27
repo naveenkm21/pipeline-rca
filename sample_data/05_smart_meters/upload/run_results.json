@@ -1,0 +1,48 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "generated_at": "2026-12-09T02:30:00Z"
+ },
+ "results": [
+  {
+   "unique_id": "test.smart_meters.unique_stg_readings_reading_id",
+   "asset_key": "stg_readings",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-09T02:31:00Z"
+  },
+  {
+   "unique_id": "test.smart_meters.not_null_stg_readings_energy_used",
+   "asset_key": "stg_readings",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-09T02:31:00Z"
+  },
+  {
+   "unique_id": "test.smart_meters.accepted_range_stg_readings_energy_used",
+   "asset_key": "stg_readings",
+   "status": "fail",
+   "failures": 411,
+   "message": "411 rows with energy_used above 109",
+   "run_at": "2026-12-09T02:31:00Z"
+  },
+  {
+   "unique_id": "test.smart_meters.expect_row_count_raw_readings",
+   "asset_key": "raw_readings",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-09T02:31:00Z"
+  },
+  {
+   "unique_id": "test.smart_meters.not_null_stg_weather_observation_id",
+   "asset_key": "stg_weather",
+   "status": "fail",
+   "failures": 2,
+   "message": "Got 2 results, configured to fail if != 0",
+   "run_at": "2026-12-09T02:31:00Z"
+  }
+ ]
+}

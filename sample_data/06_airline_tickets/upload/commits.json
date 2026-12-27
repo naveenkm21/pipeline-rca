@@ -1,0 +1,33 @@
+{
+ "repository": "git@example.com:data/airline_tickets.git",
+ "commits": [
+  {
+   "sha": "1e6b1cf01344c2355bb5f7d28039384173d4ba93",
+   "author": "a.okafor",
+   "date": "2026-11-14T11:04:00Z",
+   "message": "fct_ticket_sales: add cabin",
+   "files": [
+    {
+     "path": "models/marts/fct_ticket_sales.sql",
+     "before": "select\n    b.booking_id,\n    b.event_date,\n    b.origin,\n    b.destination,\n    b.ticket_price\nfrom {{ ref('int_booking_routes') }} as b\nleft join {{ ref('dim_fare_classes') }} as f\n    on b.fare_class_id = f.fare_class_id\n",
+     "after": "select\n    b.booking_id,\n    b.event_date,\n    b.origin,\n    b.destination,\n    f.cabin,\n    b.ticket_price\nfrom {{ ref('int_booking_routes') }} as b\nleft join {{ ref('dim_fare_classes') }} as f\n    on b.fare_class_id = f.fare_class_id\n",
+     "diff": "--- a/models/marts/fct_ticket_sales.sql\n+++ b/models/marts/fct_ticket_sales.sql\n@@ -3,6 +3,7 @@\n     b.event_date,\n     b.origin,\n     b.destination,\n+    f.cabin,\n     b.ticket_price\n from {{ ref('int_booking_routes') }} as b\n left join {{ ref('dim_fare_classes') }} as f"
+    }
+   ]
+  },
+  {
+   "sha": "76ea6cf2941b40f505a6abb24542072e814e466e",
+   "author": "k.tan",
+   "date": "2026-11-29T12:31:00Z",
+   "message": "stg_crew_roster: round crew_hours",
+   "files": [
+    {
+     "path": "models/staging/stg_crew_roster.sql",
+     "before": "select\n    roster_id,\n    event_date,\n    crew_hours\nfrom {{ source('raw', 'crew_roster') }}\n",
+     "after": "select\n    roster_id,\n    event_date,\n    round(crew_hours, 0) as crew_hours\nfrom {{ source('raw', 'crew_roster') }}\n",
+     "diff": "--- a/models/staging/stg_crew_roster.sql\n+++ b/models/staging/stg_crew_roster.sql\n@@ -1,5 +1,5 @@\n select\n     roster_id,\n     event_date,\n-    crew_hours\n+    round(crew_hours, 0) as crew_hours\n from {{ source('raw', 'crew_roster') }}"
+    }
+   ]
+  }
+ ]
+}

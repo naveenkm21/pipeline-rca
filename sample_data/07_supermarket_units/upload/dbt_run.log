@@ -1,0 +1,21 @@
+2026-12-14 02:00:00 Running with dbt=1.8.7
+2026-12-14 02:00:11 1 of 5 OK created sql model analytics.stg_basket_lines [INSERT 472]
+2026-12-14 02:00:12 2 of 5 OK created sql model analytics.dim_products
+2026-12-14 02:00:13 3 of 5 OK created sql model analytics.fct_sold_lines [INSERT 452]
+2026-12-14 02:00:14 4 of 5 OK created sql model analytics.agg_daily_units [INSERT 1]
+2026-12-14 02:00:15 5 of 5 OK created sql model analytics.stg_supplier_deliveries [INSERT 6]
+2026-12-14 02:00:40 Completed with 0 errors
+2026-12-15 02:00:00 Running with dbt=1.8.7
+2026-12-15 02:00:11 1 of 5 OK created sql model analytics.stg_basket_lines [INSERT 489]
+2026-12-15 02:00:12 2 of 5 OK created sql model analytics.dim_products
+2026-12-15 02:00:13 3 of 5 OK created sql model analytics.fct_sold_lines [INSERT 464]
+2026-12-15 02:00:14 4 of 5 OK created sql model analytics.agg_daily_units [INSERT 1]
+2026-12-15 02:00:15 5 of 5 OK created sql model analytics.stg_supplier_deliveries [INSERT 6]
+2026-12-15 02:00:40 Completed with 0 errors
+2026-12-16 02:00:00 Running with dbt=1.8.7
+2026-12-16 02:00:11 1 of 5 OK created sql model analytics.stg_basket_lines [INSERT 498]
+2026-12-16 02:00:12 2 of 5 OK created sql model analytics.dim_products
+2026-12-16 02:00:13 3 of 5 OK created sql model analytics.fct_sold_lines [INSERT 480]
+2026-12-16 02:00:14 4 of 5 OK created sql model analytics.agg_daily_units [INSERT 1]
+2026-12-16 02:00:15 5 of 5 OK created sql model analytics.stg_supplier_deliveries [INSERT 6]
+2026-12-16 02:00:40 Completed with 0 errors

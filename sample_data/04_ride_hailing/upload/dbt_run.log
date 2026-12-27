@@ -1,0 +1,21 @@
+2026-11-25 02:00:00 Running with dbt=1.8.7
+2026-11-25 02:00:11 1 of 5 OK created sql model analytics.stg_trips [INSERT 468]
+2026-11-25 02:00:12 2 of 5 OK created sql model analytics.dim_rated_drivers
+2026-11-25 02:00:13 3 of 5 OK created sql model analytics.fct_trip_fares [INSERT 417]
+2026-11-25 02:00:14 4 of 5 OK created sql model analytics.agg_daily_fares [INSERT 1]
+2026-11-25 02:00:15 5 of 5 OK created sql model analytics.stg_fuel_prices [INSERT 6]
+2026-11-25 02:00:40 Completed with 0 errors
+2026-11-26 02:00:00 Running with dbt=1.8.7
+2026-11-26 02:00:11 1 of 5 OK created sql model analytics.stg_trips [INSERT 458]
+2026-11-26 02:00:12 2 of 5 OK created sql model analytics.dim_rated_drivers
+2026-11-26 02:00:13 3 of 5 OK created sql model analytics.fct_trip_fares [INSERT 405]
+2026-11-26 02:00:14 4 of 5 OK created sql model analytics.agg_daily_fares [INSERT 1]
+2026-11-26 02:00:15 5 of 5 OK created sql model analytics.stg_fuel_prices [INSERT 6]
+2026-11-26 02:00:40 Completed with 0 errors
+2026-11-27 02:00:00 Running with dbt=1.8.7
+2026-11-27 02:00:11 1 of 5 OK created sql model analytics.stg_trips [INSERT 472]
+2026-11-27 02:00:12 2 of 5 OK created sql model analytics.dim_rated_drivers
+2026-11-27 02:00:13 3 of 5 OK created sql model analytics.fct_trip_fares [INSERT 303]
+2026-11-27 02:00:14 4 of 5 OK created sql model analytics.agg_daily_fares [INSERT 1]
+2026-11-27 02:00:15 5 of 5 OK created sql model analytics.stg_fuel_prices [INSERT 6]
+2026-11-27 02:00:40 Completed with 0 errors

@@ -1,0 +1,378 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "hospital_billing",
+  "generated_at": "2026-11-19T02:00:00Z"
+ },
+ "nodes": {
+  "model.hospital_billing.stg_visits": {
+   "unique_id": "model.hospital_billing.stg_visits",
+   "resource_type": "model",
+   "name": "stg_visits",
+   "alias": "stg_visits",
+   "original_file_path": "models/staging/stg_visits.sql",
+   "raw_code": "select\n    visit_id,\n    department_id,\n    insurer_id,\n    cast(checked_in_at as date) as event_date,\n    charge_amount,\n    visit_type,\n    lower(trim(visit_status)) as visit_status\nfrom {{ source('raw', 'visits') }}\nqualify row_number() over (partition by visit_id order by _loaded_at desc) = 1\n",
+   "description": "Cleaned Visits model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Visits",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.hospital_billing.raw.visits"
+    ]
+   }
+  },
+  "model.hospital_billing.dim_departments": {
+   "unique_id": "model.hospital_billing.dim_departments",
+   "resource_type": "model",
+   "name": "dim_departments",
+   "alias": "dim_departments",
+   "original_file_path": "models/staging/dim_departments.sql",
+   "raw_code": "select\n    department_id,\n    department_name\nfrom {{ source('raw', 'departments') }}\n",
+   "description": "Department Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Department Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.hospital_billing.raw.departments"
+    ]
+   }
+  },
+  "model.hospital_billing.dim_insurers": {
+   "unique_id": "model.hospital_billing.dim_insurers",
+   "resource_type": "model",
+   "name": "dim_insurers",
+   "alias": "dim_insurers",
+   "original_file_path": "models/staging/dim_insurers.sql",
+   "raw_code": "select\n    insurer_id,\n    coverage_rate\nfrom {{ source('raw', 'insurers') }}\n",
+   "description": "Insurer Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Insurer Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.hospital_billing.raw.insurers"
+    ]
+   }
+  },
+  "model.hospital_billing.int_visit_charges": {
+   "unique_id": "model.hospital_billing.int_visit_charges",
+   "resource_type": "model",
+   "name": "int_visit_charges",
+   "alias": "int_visit_charges",
+   "original_file_path": "models/marts/int_visit_charges.sql",
+   "raw_code": "select\n    v.visit_id,\n    v.event_date,\n    v.department_id,\n    v.charge_amount,\n    i.coverage_rate,\n    v.visit_type\nfrom {{ ref('stg_visits') }} as v\nleft join {{ ref('dim_insurers') }} as i\n    on v.insurer_id = i.insurer_id\nwhere v.visit_status = 'closed'\n",
+   "description": "Visit Charges with Coverage model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Visit Charges with Coverage",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.stg_visits",
+     "model.hospital_billing.dim_insurers"
+    ]
+   }
+  },
+  "model.hospital_billing.fct_visit_billing": {
+   "unique_id": "model.hospital_billing.fct_visit_billing",
+   "resource_type": "model",
+   "name": "fct_visit_billing",
+   "alias": "fct_visit_billing",
+   "original_file_path": "models/marts/fct_visit_billing.sql",
+   "raw_code": "select\n    c.visit_id,\n    c.event_date,\n    d.department_name,\n    c.visit_type,\n    c.charge_amount as billed_amount\nfrom {{ ref('int_visit_charges') }} as c\nleft join {{ ref('dim_departments') }} as d\n    on c.department_id = d.department_id\n",
+   "description": "Visit Billing model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Visit Billing",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.int_visit_charges",
+     "model.hospital_billing.dim_departments"
+    ]
+   }
+  },
+  "model.hospital_billing.agg_daily_billing": {
+   "unique_id": "model.hospital_billing.agg_daily_billing",
+   "resource_type": "model",
+   "name": "agg_daily_billing",
+   "alias": "agg_daily_billing",
+   "original_file_path": "models/marts/agg_daily_billing.sql",
+   "raw_code": "select\n    event_date,\n    sum(billed_amount) as total_billed,\n    count(*) as billed_visits\nfrom {{ ref('fct_visit_billing') }}\ngroup by event_date\n",
+   "description": "Daily Billing model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Billing",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Hospital Billing",
+      "column": "total_billed",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "billing",
+       "billed amount",
+       "hospital charges"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.fct_visit_billing"
+    ]
+   }
+  },
+  "model.hospital_billing.stg_staff_rota": {
+   "unique_id": "model.hospital_billing.stg_staff_rota",
+   "resource_type": "model",
+   "name": "stg_staff_rota",
+   "alias": "stg_staff_rota",
+   "original_file_path": "models/staging/stg_staff_rota.sql",
+   "raw_code": "select\n    rota_id,\n    event_date,\n    round(staff_hours, 0) as staff_hours\nfrom {{ source('raw', 'staff_rota') }}\n",
+   "description": "Cleaned Staff Rota model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Staff Rota",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.hospital_billing.raw.staff_rota"
+    ]
+   }
+  },
+  "test.hospital_billing.unique_stg_visits_visit_id": {
+   "resource_type": "test",
+   "name": "unique_stg_visits_visit_id",
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.stg_visits"
+    ]
+   }
+  },
+  "test.hospital_billing.not_null_stg_visits_charge_amount": {
+   "resource_type": "test",
+   "name": "not_null_stg_visits_charge_amount",
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.stg_visits"
+    ]
+   }
+  },
+  "test.hospital_billing.accepted_range_stg_visits_charge_amount": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_visits_charge_amount",
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.stg_visits"
+    ]
+   }
+  },
+  "test.hospital_billing.expect_row_count_raw_visits": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_visits",
+   "depends_on": {
+    "nodes": [
+     "source.hospital_billing.raw.visits"
+    ]
+   }
+  },
+  "test.hospital_billing.not_null_stg_staff_rota_rota_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_staff_rota_rota_id",
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.stg_staff_rota"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.hospital_billing.raw.visits": {
+   "unique_id": "source.hospital_billing.raw.visits",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "visits",
+   "description": "Raw visits loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Visits",
+    "asset_type": "source",
+    "unique_key": "visit_id",
+    "date_column": "checked_in_at"
+   },
+   "columns": {
+    "visit_id": {
+     "name": "visit_id",
+     "data_type": "varchar"
+    },
+    "checked_in_at": {
+     "name": "checked_in_at",
+     "data_type": "timestamp"
+    },
+    "department_id": {
+     "name": "department_id",
+     "data_type": "varchar"
+    },
+    "insurer_id": {
+     "name": "insurer_id",
+     "data_type": "varchar"
+    },
+    "charge_amount": {
+     "name": "charge_amount",
+     "data_type": "double"
+    },
+    "visit_type": {
+     "name": "visit_type",
+     "data_type": "varchar"
+    },
+    "visit_status": {
+     "name": "visit_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.hospital_billing.raw.departments": {
+   "unique_id": "source.hospital_billing.raw.departments",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "departments",
+   "description": "Raw departments loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Departments",
+    "asset_type": "source",
+    "unique_key": "department_id",
+    "date_column": null
+   },
+   "columns": {
+    "department_id": {
+     "name": "department_id",
+     "data_type": "varchar"
+    },
+    "department_name": {
+     "name": "department_name",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.hospital_billing.raw.insurers": {
+   "unique_id": "source.hospital_billing.raw.insurers",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "insurers",
+   "description": "Raw insurers loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Insurers",
+    "asset_type": "source",
+    "unique_key": "insurer_id",
+    "date_column": null
+   },
+   "columns": {
+    "insurer_id": {
+     "name": "insurer_id",
+     "data_type": "varchar"
+    },
+    "coverage_rate": {
+     "name": "coverage_rate",
+     "data_type": "double"
+    }
+   }
+  },
+  "source.hospital_billing.raw.staff_rota": {
+   "unique_id": "source.hospital_billing.raw.staff_rota",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "staff_rota",
+   "description": "Raw staff rota loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Staff Rota",
+    "asset_type": "source",
+    "unique_key": "rota_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "rota_id": {
+     "name": "rota_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "staff_hours": {
+     "name": "staff_hours",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.hospital_billing.billing_dashboard": {
+   "name": "billing_dashboard",
+   "label": "Billing Dashboard",
+   "type": "dashboard",
+   "description": "Daily hospital billing",
+   "url": "https://bi.example.com/dashboards/billing_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Hospital Billing",
+      "column": "total_billed",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "billing",
+       "billed amount",
+       "hospital charges"
+      ],
+      "asset": "agg_daily_billing"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.hospital_billing.agg_daily_billing"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_trips",
+   "captured_at": "2026-11-26T01:00:00Z",
+   "columns": [
+    {
+     "name": "trip_id",
+     "type": "varchar"
+    },
+    {
+     "name": "requested_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "driver_id",
+     "type": "varchar"
+    },
+    {
+     "name": "fare_amount",
+     "type": "double"
+    },
+    {
+     "name": "ride_class",
+     "type": "varchar"
+    },
+    {
+     "name": "trip_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_fuel_prices",
+   "captured_at": "2026-11-26T01:00:00Z",
+   "columns": [
+    {
+     "name": "price_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "price_per_litre",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_trips",
+   "captured_at": "2026-11-27T01:00:00Z",
+   "columns": [
+    {
+     "name": "trip_id",
+     "type": "varchar"
+    },
+    {
+     "name": "requested_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "driver_id",
+     "type": "varchar"
+    },
+    {
+     "name": "fare_amount",
+     "type": "double"
+    },
+    {
+     "name": "ride_class",
+     "type": "varchar"
+    },
+    {
+     "name": "trip_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_fuel_prices",
+   "captured_at": "2026-11-27T01:00:00Z",
+   "columns": [
+    {
+     "name": "price_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "price_per_litre",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,306 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "video_streaming",
+  "generated_at": "2026-12-13T02:00:00Z"
+ },
+ "nodes": {
+  "model.video_streaming.stg_plays": {
+   "unique_id": "model.video_streaming.stg_plays",
+   "resource_type": "model",
+   "name": "stg_plays",
+   "alias": "stg_plays",
+   "original_file_path": "models/staging/stg_plays.sql",
+   "raw_code": "select\n    play_id,\n    video_id,\n    cast(started_at as date) as event_date,\n    minutes_watched,\n    device,\n    lower(trim(play_status)) as play_status\nfrom {{ source('raw', 'plays') }}\n",
+   "description": "Cleaned Plays model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Plays",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.video_streaming.raw.plays"
+    ]
+   }
+  },
+  "model.video_streaming.dim_videos": {
+   "unique_id": "model.video_streaming.dim_videos",
+   "resource_type": "model",
+   "name": "dim_videos",
+   "alias": "dim_videos",
+   "original_file_path": "models/staging/dim_videos.sql",
+   "raw_code": "select\n    video_id,\n    genre\nfrom {{ source('raw', 'videos') }}\n",
+   "description": "Video Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Video Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.video_streaming.raw.videos"
+    ]
+   }
+  },
+  "model.video_streaming.fct_play_sessions": {
+   "unique_id": "model.video_streaming.fct_play_sessions",
+   "resource_type": "model",
+   "name": "fct_play_sessions",
+   "alias": "fct_play_sessions",
+   "original_file_path": "models/marts/fct_play_sessions.sql",
+   "raw_code": "select\n    p.play_id,\n    p.event_date,\n    p.device,\n    v.genre,\n    p.minutes_watched\nfrom {{ ref('stg_plays') }} as p\nleft join {{ ref('dim_videos') }} as v\n    on p.video_id = v.video_id\nwhere p.play_status <> 'errored'\n",
+   "description": "Play Sessions model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Play Sessions",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.video_streaming.stg_plays",
+     "model.video_streaming.dim_videos"
+    ]
+   }
+  },
+  "model.video_streaming.agg_daily_watch_time": {
+   "unique_id": "model.video_streaming.agg_daily_watch_time",
+   "resource_type": "model",
+   "name": "agg_daily_watch_time",
+   "alias": "agg_daily_watch_time",
+   "original_file_path": "models/marts/agg_daily_watch_time.sql",
+   "raw_code": "select\n    event_date,\n    sum(minutes_watched) as watch_minutes,\n    count(*) as play_count\nfrom {{ ref('fct_play_sessions') }}\ngroup by event_date\n",
+   "description": "Daily Watch Time model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Watch Time",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Watch Time",
+      "column": "watch_minutes",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "watch time",
+       "minutes watched",
+       "viewing time"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.video_streaming.fct_play_sessions"
+    ]
+   }
+  },
+  "model.video_streaming.stg_ad_impressions": {
+   "unique_id": "model.video_streaming.stg_ad_impressions",
+   "resource_type": "model",
+   "name": "stg_ad_impressions",
+   "alias": "stg_ad_impressions",
+   "original_file_path": "models/staging/stg_ad_impressions.sql",
+   "raw_code": "select\n    impression_id,\n    event_date,\n    round(impression_count, 0) as impression_count\nfrom {{ source('raw', 'ad_impressions') }}\n",
+   "description": "Cleaned Ad Impressions model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Ad Impressions",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.video_streaming.raw.ad_impressions"
+    ]
+   }
+  },
+  "test.video_streaming.unique_stg_plays_play_id": {
+   "resource_type": "test",
+   "name": "unique_stg_plays_play_id",
+   "depends_on": {
+    "nodes": [
+     "model.video_streaming.stg_plays"
+    ]
+   }
+  },
+  "test.video_streaming.not_null_stg_plays_minutes_watched": {
+   "resource_type": "test",
+   "name": "not_null_stg_plays_minutes_watched",
+   "depends_on": {
+    "nodes": [
+     "model.video_streaming.stg_plays"
+    ]
+   }
+  },
+  "test.video_streaming.accepted_range_stg_plays_minutes_watched": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_plays_minutes_watched",
+   "depends_on": {
+    "nodes": [
+     "model.video_streaming.stg_plays"
+    ]
+   }
+  },
+  "test.video_streaming.expect_row_count_raw_plays": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_plays",
+   "depends_on": {
+    "nodes": [
+     "source.video_streaming.raw.plays"
+    ]
+   }
+  },
+  "test.video_streaming.not_null_stg_ad_impressions_impression_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_ad_impressions_impression_id",
+   "depends_on": {
+    "nodes": [
+     "model.video_streaming.stg_ad_impressions"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.video_streaming.raw.plays": {
+   "unique_id": "source.video_streaming.raw.plays",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "plays",
+   "description": "Raw plays loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Plays",
+    "asset_type": "source",
+    "unique_key": "play_id",
+    "date_column": "started_at"
+   },
+   "columns": {
+    "play_id": {
+     "name": "play_id",
+     "data_type": "varchar"
+    },
+    "started_at": {
+     "name": "started_at",
+     "data_type": "timestamp"
+    },
+    "video_id": {
+     "name": "video_id",
+     "data_type": "varchar"
+    },
+    "minutes_watched": {
+     "name": "minutes_watched",
+     "data_type": "double"
+    },
+    "device": {
+     "name": "device",
+     "data_type": "varchar"
+    },
+    "play_status": {
+     "name": "play_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.video_streaming.raw.videos": {
+   "unique_id": "source.video_streaming.raw.videos",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "videos",
+   "description": "Raw videos loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Videos",
+    "asset_type": "source",
+    "unique_key": "video_id",
+    "date_column": null
+   },
+   "columns": {
+    "video_id": {
+     "name": "video_id",
+     "data_type": "varchar"
+    },
+    "genre": {
+     "name": "genre",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.video_streaming.raw.ad_impressions": {
+   "unique_id": "source.video_streaming.raw.ad_impressions",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "ad_impressions",
+   "description": "Raw ad impressions loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Ad Impressions",
+    "asset_type": "source",
+    "unique_key": "impression_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "impression_id": {
+     "name": "impression_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "impression_count": {
+     "name": "impression_count",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.video_streaming.audience_dashboard": {
+   "name": "audience_dashboard",
+   "label": "Audience Dashboard",
+   "type": "dashboard",
+   "description": "Daily watch time",
+   "url": "https://bi.example.com/dashboards/audience_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Watch Time",
+      "column": "watch_minutes",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "watch time",
+       "minutes watched",
+       "viewing time"
+      ],
+      "asset": "agg_daily_watch_time"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.video_streaming.agg_daily_watch_time"
+    ]
+   }
+  }
+ }
+}
