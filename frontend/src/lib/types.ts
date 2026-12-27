@@ -178,7 +178,7 @@ export type Report = {
   findings_by_class: Record<"confirmed" | "strongly_supported" | "unverified" | "rejected", { key: string; title: string; summary: string }[]>
   affected_components: { root: string | null; propagation_path: string[]; downstream_impact: string[]; investigated: string[] }
   dependency_path: string[]
-  propagation: { asset: string; name: string; step: number; text: string }[]
+  propagation: { asset: string; name: string; step: number; text: string; profile?: { measure_ratio?: number | null; rows_ratio?: number | null } | null }[]
   diagnostic_queries: { purpose: string; sql: string; agent: string; validation_status: string; rejection_reason: string | null; columns: string[]; rows: unknown[][]; row_count: number; duration_ms: number | null; hypothesis_key: string | null; error: string | null }[]
   recommended_actions: string[]
   limitations: string[]

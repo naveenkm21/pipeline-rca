@@ -94,7 +94,7 @@ export default function EvaluationPage() {
         <div className="space-y-6">
           {opts.error ? <ErrorState error={opts.error} /> : opts.data ? <NewExperiment options={opts.data} disabled={!!running} onCreated={(id) => { setSel(id); list.reload() }} /> : <LoadingBlock rows={3} />}
           <Card>
-            <CardHeader><CardTitle className="text-base">Experiments</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-lg">Experiments</CardTitle></CardHeader>
             <CardContent>
               {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
               {list.data?.length === 0 && <p className="text-sm text-muted-foreground">No experiments yet.</p>}
@@ -146,7 +146,7 @@ function NewExperiment({ options, disabled, onCreated }: { options: Options; dis
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">New experiment</CardTitle>
+        <CardTitle className="text-lg">New experiment</CardTitle>
         <CardDescription>{modes.length * scenarios.length} runs. The first run builds the scenario data, which takes a few seconds per scenario.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -231,7 +231,7 @@ function Results({ exp: raw }: { exp: Experiment }) {
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Localisation accuracy and false diagnoses</CardTitle>
+              <CardTitle className="text-lg">Localisation accuracy and false diagnoses</CardTitle>
               <CardDescription>Percent of scenarios. n = {Object.values(summary)[0].n_scenarios} scenarios per method.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -251,7 +251,7 @@ function Results({ exp: raw }: { exp: Experiment }) {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="text-base">All metrics</CardTitle><CardDescription>Hover a column header for its exact definition and denominator. “—” means the metric does not apply (for example, no control scenarios).</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="text-lg">All metrics</CardTitle><CardDescription>Hover a column header for its exact definition and denominator. “—” means the metric does not apply (for example, no control scenarios).</CardDescription></CardHeader>
             <CardContent className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -277,7 +277,7 @@ function Results({ exp: raw }: { exp: Experiment }) {
 
       {runs.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Individual runs ({runs.length})</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">Individual runs ({runs.length})</CardTitle></CardHeader>
           <CardContent className="max-h-[480px] overflow-auto">
             <Table>
               <TableHeader>
@@ -289,9 +289,9 @@ function Results({ exp: raw }: { exp: Experiment }) {
                     <TableCell className="font-mono text-xs">{r.scenario_id}</TableCell>
                     <TableCell className="text-xs">{r.mode.replace(/_/g, " ")}</TableCell>
                     <TableCell className="text-xs">{r.expected_asset ? <><span className="font-mono">{r.expected_asset}</span><br /><span className="text-muted-foreground">{categoryLabel(r.fault_type)}</span></> : "no fault (control)"}</TableCell>
-                    <TableCell className="text-xs">{r.error ? <span className="text-red-600">{r.error}</span> : r.predicted_asset ? <><span className="font-mono">{r.predicted_asset}</span><br /><span className="text-muted-foreground">{categoryLabel(r.predicted_category)}</span></> : "no fault claimed"}</TableCell>
+                    <TableCell className="text-xs">{r.error ? <span className="text-fault">{r.error}</span> : r.predicted_asset ? <><span className="font-mono">{r.predicted_asset}</span><br /><span className="text-muted-foreground">{categoryLabel(r.predicted_category)}</span></> : "no fault claimed"}</TableCell>
                     <TableCell><StatusBadge status={r.conclusion} /></TableCell>
-                    <TableCell>{r.error ? "—" : r.metrics?.correct ? <Badge variant="outline" className="text-emerald-700 dark:text-emerald-400">yes</Badge> : <Badge variant="outline" className="text-red-600">no</Badge>}</TableCell>
+                    <TableCell>{r.error ? "—" : r.metrics?.correct ? <Badge variant="outline" className="text-emerald-700 dark:text-emerald-400">yes</Badge> : <Badge variant="outline" className="text-fault">no</Badge>}</TableCell>
                     <TableCell className="text-right text-xs tabular-nums">{Math.round(r.latency_ms)}</TableCell>
                   </TableRow>
                 ))}

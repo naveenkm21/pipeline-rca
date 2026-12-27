@@ -80,13 +80,13 @@ If port 3000 is already in use, set `FRONTEND_PORT` (for example `FRONTEND_PORT=
 
 | Page | What you can do |
 |---|---|
-| Dashboard | See investigation totals, 14-day activity, root-cause categories, recent investigations and pipeline health from run metadata and tests. |
+| Overview | See the latest result, investigation totals, 14-day activity, root-cause categories, recent investigations and pipeline health from run metadata and tests. |
 | New investigation | Choose a pipeline, describe the incident or load the sample, set the period and mode (full or an ablation), and attach evidence files. |
 | Investigation workspace | Watch live agent progress over SSE. Browse the structured incident and metric chart, the dependency graph with the investigated path and root cause highlighted, hypotheses with evidence for and against, every diagnostic query with its result, and a timeline. You can re-run or delete the investigation. |
 | Root-cause report | Read the full explainable report; print it or download it as a PDF. |
-| Pipeline explorer | Use the interactive lineage graph: select an asset to highlight upstream and downstream, see its columns, SQL, commits and tests. Upload artefacts, add manual dependencies, add sample pipelines, and review lineage discrepancies. |
-| Evidence repository | Search and filter all artefacts, view their indexed chunks (with prompt-injection flags) and raw content, and delete documents. |
-| Investigation history | Filter by text, status, category, pipeline and date; compare two investigations side by side; open, report or delete. |
+| Pipelines | Use the interactive lineage graph: select an asset to highlight upstream and downstream, see its columns, SQL, commits and tests. Upload artefacts, add manual dependencies, add sample pipelines, and review lineage discrepancies. |
+| Evidence | Search and filter all artefacts, view their indexed chunks (with prompt-injection flags) and raw content, and delete documents. |
+| Investigations | Filter by text, status, category, pipeline and date; compare two investigations side by side; open, report or delete. |
 | Evaluation | Run baselines and ablations on the benchmark and view measured metrics, charts and per-run results. |
 | Settings | Manage your profile and password, the LLM provider (with a connection test), investigation preferences, theme, system information and your audit log. |
 

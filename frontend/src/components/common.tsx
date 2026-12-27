@@ -10,25 +10,26 @@ import { CONCLUSION_LABELS } from "@/lib/format"
 import type { ApiError } from "@/lib/api"
 
 const STATUS_STYLE: Record<string, string> = {
-  completed: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
-  supported: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
-  confirmed: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
-  accepted: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
-  running: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20",
-  pending: "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20",
-  strongly_supported: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20",
-  unresolved: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-  inconclusive: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-  failed: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20",
-  rejected: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20",
-  skipped: "bg-slate-500/10 text-slate-500 border-slate-500/20",
+  completed: "bg-emerald-600/10 text-emerald-800 dark:text-emerald-300",
+  supported: "bg-emerald-600/10 text-emerald-800 dark:text-emerald-300",
+  confirmed: "bg-emerald-600/10 text-emerald-800 dark:text-emerald-300",
+  accepted: "bg-emerald-600/10 text-emerald-800 dark:text-emerald-300",
+  running: "bg-primary/10 text-primary",
+  pending: "bg-muted text-muted-foreground",
+  strongly_supported: "bg-primary/10 text-primary",
+  unresolved: "bg-amber-500/15 text-warn",
+  inconclusive: "bg-amber-500/15 text-warn",
+  failed: "bg-fault/10 text-fault",
+  rejected: "bg-muted text-muted-foreground",
+  skipped: "bg-muted text-muted-foreground",
 }
 
 export function StatusBadge({ status, className }: { status?: string | null; className?: string }) {
   if (!status) return <span className="text-muted-foreground">—</span>
-  const label = CONCLUSION_LABELS[status] ?? status.replace(/_/g, " ")
+  const text = CONCLUSION_LABELS[status] ?? status.replace(/_/g, " ")
+  const label = text[0].toUpperCase() + text.slice(1)
   return (
-    <Badge variant="outline" className={cn("capitalize", STATUS_STYLE[status] ?? "", className)}>
+    <Badge variant="outline" className={cn("border-transparent", STATUS_STYLE[status] ?? "", className)}>
       {status === "running" && <Loader2 className="animate-spin" />}
       {label}
     </Badge>
@@ -38,8 +39,8 @@ export function StatusBadge({ status, className }: { status?: string | null; cla
 export function StatusIcon({ status, className }: { status: string; className?: string }) {
   const c = cn("size-4 shrink-0", className)
   if (status === "completed") return <CheckCircle2 className={cn(c, "text-emerald-600 dark:text-emerald-400")} aria-label="completed" />
-  if (status === "running") return <Loader2 className={cn(c, "animate-spin text-blue-600 dark:text-blue-400")} aria-label="running" />
-  if (status === "failed") return <XCircle className={cn(c, "text-red-600")} aria-label="failed" />
+  if (status === "running") return <Loader2 className={cn(c, "animate-spin text-primary")} aria-label="running" />
+  if (status === "failed") return <XCircle className={cn(c, "text-fault")} aria-label="failed" />
   if (status === "skipped") return <MinusCircle className={cn(c, "text-muted-foreground")} aria-label="skipped" />
   return <CircleDashed className={cn(c, "text-muted-foreground")} aria-label="pending" />
 }
@@ -48,8 +49,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+        <h1 className="text-2xl font-semibold text-balance">{title}</h1>
+        {description && <div className="mt-1 max-w-[95ch] text-[15px] text-muted-foreground">{description}</div>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -99,14 +100,22 @@ export function LoadingBlock({ rows = 3 }: { rows?: number }) {
 export function KeyValue({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 truncate text-sm">{children}</dd>
     </div>
   )
 }
 
+/** Code on a dark surface in both themes. Unified diffs get added and removed lines coloured. */
 export function Code({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <pre className={cn("code-block max-h-96", className)}>{children}</pre>
+  const isDiff = typeof children === "string" && /^(@@|diff --git|--- )/m.test(children)
+  return (
+    <pre className={cn("code-block max-h-96", className)}>
+      {isDiff ? (children as string).split("\n").map((l, i) => (
+        <span key={i} className={cn("block min-h-[1lh]", /^\+(?!\+\+)/.test(l) ? "text-[#9adba8]" : /^-(?!--)/.test(l) ? "text-[#f5998d]" : /^(@@|diff|index|---|\+\+\+)/.test(l) && "text-[#a8a39b]")}>{l}</span>
+      )) : children}
+    </pre>
+  )
 }
 
 export function ScoreBar({ value, className }: { value: number | null | undefined; className?: string }) {

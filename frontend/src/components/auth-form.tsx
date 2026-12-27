@@ -3,9 +3,11 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
-import { Activity, Eye, EyeOff, Loader2 } from "lucide-react"
+import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Brand } from "@/components/app-shell"
+import { LineMap } from "@/components/line-map"
+import { EXAMPLE } from "@/lib/example"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -60,19 +62,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-muted/30 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <Link href="/" className="mx-auto mb-2 flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground" aria-label="Home">
-            <Activity className="size-5" />
-          </Link>
-          <CardTitle className="text-xl">{mode === "login" ? "Sign in to PipelineRCA" : "Create your account"}</CardTitle>
-          <CardDescription>
-            {mode === "login" ? "Investigate pipeline incidents with five specialised agents." : "A demo revenue pipeline with an injected fault is added to your workspace."}
-          </CardDescription>
-        </CardHeader>
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="flex flex-col px-5 py-6 sm:px-10">
+        <Brand href="/" />
+        <div className="m-auto w-full max-w-sm py-10">
+          <h1 className="text-3xl font-semibold">{mode === "login" ? "Sign in" : "Create your account"}</h1>
+          <p className="mt-2 mb-7 text-[15px] text-muted-foreground">
+            {mode === "login" ? "Pick up your investigations where you left them." : "A demo revenue pipeline with an injected fault is added to your workspace."}
+          </p>
         <form onSubmit={submit} noValidate>
-          <CardContent className="space-y-4">
+          <div className="space-y-4">
             {error && <Alert variant="destructive"><AlertDescription className="whitespace-pre-line">{error}</AlertDescription></Alert>}
             {mode === "register" && (
               <div className="space-y-1.5">
@@ -99,9 +98,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               {fieldErrors.password ? <p className="text-xs text-destructive">{fieldErrors.password}</p>
                 : mode === "register" && <p className="text-xs text-muted-foreground">At least 8 characters, with letters and digits.</p>}
             </div>
-          </CardContent>
-          <CardFooter className="mt-6 flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={busy}>
+          </div>
+          <div className="mt-6 space-y-4">
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>
               {busy && <Loader2 className="animate-spin" />}
               {mode === "login" ? "Sign in" : "Create account"}
             </Button>
@@ -109,9 +108,17 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               {mode === "login" ? <>No account yet? <Link className="text-primary underline-offset-4 hover:underline" href="/register">Create one</Link></>
                 : <>Already registered? <Link className="text-primary underline-offset-4 hover:underline" href="/login">Sign in</Link></>}
             </p>
-          </CardFooter>
+          </div>
         </form>
-      </Card>
+        </div>
+      </div>
+      <aside className="hidden items-center bg-secondary/70 p-12 lg:flex">
+        <div className="mx-auto w-full max-w-md">
+          <p className="text-2xl font-semibold text-balance">See where the wrong number got in, and every table it passed through.</p>
+          <LineMap className="mt-8" path={EXAMPLE.path} graph={EXAMPLE.graph} rootKey="raw_readings" tone="fault" notes={EXAMPLE.notes} />
+          <p className="mt-4 text-sm text-muted-foreground">Example from the synthetic smart meters dataset.</p>
+        </div>
+      </aside>
     </div>
   )
 }
