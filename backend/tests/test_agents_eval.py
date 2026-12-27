@@ -3,10 +3,12 @@ reporting), not a headline accuracy number."""
 import pytest
 
 from app.agents.builders import bundle_from_directory, context_from_bundle
-from app.agents.context import InvestigationConfig
+from app.agents.context import InvestigationConfig, PipelineContext, null_emitter
+from app.agents.dependency_discovery import discover
 from app.agents.orchestrator import run_investigation
 from app.evaluation.runner import run_experiment, score_run, summarise
 from app.evaluation.scenarios import build_scenario, get_spec
+from app.graph.lineage import LineageBuilder
 from app.retrieval.embeddings import HashingEmbedder
 
 
@@ -73,3 +75,29 @@ def test_experiment_runner_smoke(tmp_root):
     runs = run_experiment(["graph_only", "full"], ["filter_change_a"], HashingEmbedder(), None)
     s = summarise(runs)
     assert set(s) == {"graph_only", "full"} and s["full"]["n_scenarios"] == 1 and not s["full"]["errors"]
+
+
+def test_primary_path_follows_the_metric_not_a_lookup_table():
+    """`raw_meters` (lookup) and `raw_readings` are equally far from the metric; only the latter carries it."""
+    lineage = LineageBuilder()
+    cols = {
+        "raw_meters": ["meter_id", "region"], "dim_meters": ["meter_id", "region"],
+        "raw_readings": ["reading_id", "meter_id", "energy_used"], "stg_readings": ["reading_id", "meter_id", "energy_used"],
+        "fct_consumption": ["event_date", "region", "energy_kwh"], "agg_daily": ["event_date", "total_kwh"],
+    }
+    sql = {
+        "dim_meters": "select meter_id, region from raw_meters",
+        "stg_readings": "select reading_id, meter_id, energy_used from raw_readings",
+        "fct_consumption": "select r.event_date, m.region, r.energy_used as energy_kwh from stg_readings r "
+                           "left join dim_meters m on r.meter_id = m.meter_id",
+        "agg_daily": "select event_date, sum(energy_kwh) as total_kwh from fct_consumption group by event_date",
+    }
+    for key, names in cols.items():
+        lineage.add_asset(key, "manual", sql=sql.get(key), columns=[{"name": n} for n in names])
+    for up, down in [("raw_meters", "dim_meters"), ("raw_readings", "stg_readings"), ("dim_meters", "fct_consumption"),
+                     ("stg_readings", "fct_consumption"), ("fct_consumption", "agg_daily")]:
+        lineage.add_edge(up, down, "manual")
+    ctx = PipelineContext(name="meters", graph=lineage.build())
+    si = {"metric": "Energy", "metric_asset": "agg_daily", "metric_column": "total_kwh"}
+    dep = discover(ctx, si, InvestigationConfig(), null_emitter)
+    assert dep["primary_path"] == ["raw_readings", "stg_readings", "fct_consumption", "agg_daily"]
