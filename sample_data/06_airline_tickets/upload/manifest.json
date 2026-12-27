@@ -1,0 +1,382 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "airline_tickets",
+  "generated_at": "2026-12-01T02:00:00Z"
+ },
+ "nodes": {
+  "model.airline_tickets.stg_bookings": {
+   "unique_id": "model.airline_tickets.stg_bookings",
+   "resource_type": "model",
+   "name": "stg_bookings",
+   "alias": "stg_bookings",
+   "original_file_path": "models/staging/stg_bookings.sql",
+   "raw_code": "select\n    booking_id,\n    route_id,\n    fare_class_id,\n    cast(booked_at as date) as event_date,\n    ticket_price,\n    sales_channel,\n    lower(trim(booking_status)) as booking_status\nfrom {{ source('raw', 'bookings') }}\nqualify row_number() over (partition by booking_id order by _loaded_at desc) = 1\n",
+   "description": "Cleaned Bookings model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Bookings",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.airline_tickets.raw.bookings"
+    ]
+   }
+  },
+  "model.airline_tickets.dim_routes": {
+   "unique_id": "model.airline_tickets.dim_routes",
+   "resource_type": "model",
+   "name": "dim_routes",
+   "alias": "dim_routes",
+   "original_file_path": "models/staging/dim_routes.sql",
+   "raw_code": "select\n    route_id,\n    origin,\n    destination\nfrom {{ source('raw', 'routes') }}\n",
+   "description": "Route Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Route Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.airline_tickets.raw.routes"
+    ]
+   }
+  },
+  "model.airline_tickets.dim_fare_classes": {
+   "unique_id": "model.airline_tickets.dim_fare_classes",
+   "resource_type": "model",
+   "name": "dim_fare_classes",
+   "alias": "dim_fare_classes",
+   "original_file_path": "models/staging/dim_fare_classes.sql",
+   "raw_code": "select\n    fare_class_id,\n    cabin\nfrom {{ source('raw', 'fare_classes') }}\n",
+   "description": "Fare Class Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Fare Class Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.airline_tickets.raw.fare_classes"
+    ]
+   }
+  },
+  "model.airline_tickets.int_booking_routes": {
+   "unique_id": "model.airline_tickets.int_booking_routes",
+   "resource_type": "model",
+   "name": "int_booking_routes",
+   "alias": "int_booking_routes",
+   "original_file_path": "models/marts/int_booking_routes.sql",
+   "raw_code": "select\n    b.booking_id,\n    b.event_date,\n    b.fare_class_id,\n    r.origin,\n    r.destination,\n    b.ticket_price\nfrom {{ ref('stg_bookings') }} as b\nleft join {{ ref('dim_routes') }} as r\n    on b.route_id = r.route_id\nwhere b.booking_status = 'confirmed'\n",
+   "description": "Bookings with Route model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Bookings with Route",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.stg_bookings",
+     "model.airline_tickets.dim_routes"
+    ]
+   }
+  },
+  "model.airline_tickets.fct_ticket_sales": {
+   "unique_id": "model.airline_tickets.fct_ticket_sales",
+   "resource_type": "model",
+   "name": "fct_ticket_sales",
+   "alias": "fct_ticket_sales",
+   "original_file_path": "models/marts/fct_ticket_sales.sql",
+   "raw_code": "select\n    b.booking_id,\n    b.event_date,\n    b.origin,\n    b.destination,\n    f.cabin,\n    b.ticket_price\nfrom {{ ref('int_booking_routes') }} as b\nleft join {{ ref('dim_fare_classes') }} as f\n    on b.fare_class_id = f.fare_class_id\n",
+   "description": "Ticket Sales model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Ticket Sales",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.int_booking_routes",
+     "model.airline_tickets.dim_fare_classes"
+    ]
+   }
+  },
+  "model.airline_tickets.agg_daily_ticket_sales": {
+   "unique_id": "model.airline_tickets.agg_daily_ticket_sales",
+   "resource_type": "model",
+   "name": "agg_daily_ticket_sales",
+   "alias": "agg_daily_ticket_sales",
+   "original_file_path": "models/marts/agg_daily_ticket_sales.sql",
+   "raw_code": "select\n    event_date,\n    sum(ticket_price) as ticket_sales,\n    count(*) as tickets_sold\nfrom {{ ref('fct_ticket_sales') }}\ngroup by event_date\n",
+   "description": "Daily Ticket Sales model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Ticket Sales",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Ticket Sales",
+      "column": "ticket_sales",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "ticket sales",
+       "tickets",
+       "booking sales"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.fct_ticket_sales"
+    ]
+   }
+  },
+  "model.airline_tickets.stg_crew_roster": {
+   "unique_id": "model.airline_tickets.stg_crew_roster",
+   "resource_type": "model",
+   "name": "stg_crew_roster",
+   "alias": "stg_crew_roster",
+   "original_file_path": "models/staging/stg_crew_roster.sql",
+   "raw_code": "select\n    roster_id,\n    event_date,\n    round(crew_hours, 0) as crew_hours\nfrom {{ source('raw', 'crew_roster') }}\n",
+   "description": "Cleaned Crew Roster model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Crew Roster",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.airline_tickets.raw.crew_roster"
+    ]
+   }
+  },
+  "test.airline_tickets.unique_stg_bookings_booking_id": {
+   "resource_type": "test",
+   "name": "unique_stg_bookings_booking_id",
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.stg_bookings"
+    ]
+   }
+  },
+  "test.airline_tickets.not_null_stg_bookings_ticket_price": {
+   "resource_type": "test",
+   "name": "not_null_stg_bookings_ticket_price",
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.stg_bookings"
+    ]
+   }
+  },
+  "test.airline_tickets.accepted_range_stg_bookings_ticket_price": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_bookings_ticket_price",
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.stg_bookings"
+    ]
+   }
+  },
+  "test.airline_tickets.expect_row_count_raw_bookings": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_bookings",
+   "depends_on": {
+    "nodes": [
+     "source.airline_tickets.raw.bookings"
+    ]
+   }
+  },
+  "test.airline_tickets.not_null_stg_crew_roster_roster_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_crew_roster_roster_id",
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.stg_crew_roster"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.airline_tickets.raw.bookings": {
+   "unique_id": "source.airline_tickets.raw.bookings",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "bookings",
+   "description": "Raw bookings loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Bookings",
+    "asset_type": "source",
+    "unique_key": "booking_id",
+    "date_column": "booked_at"
+   },
+   "columns": {
+    "booking_id": {
+     "name": "booking_id",
+     "data_type": "varchar"
+    },
+    "booked_at": {
+     "name": "booked_at",
+     "data_type": "timestamp"
+    },
+    "route_id": {
+     "name": "route_id",
+     "data_type": "varchar"
+    },
+    "fare_class_id": {
+     "name": "fare_class_id",
+     "data_type": "varchar"
+    },
+    "ticket_price": {
+     "name": "ticket_price",
+     "data_type": "double"
+    },
+    "sales_channel": {
+     "name": "sales_channel",
+     "data_type": "varchar"
+    },
+    "booking_status": {
+     "name": "booking_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.airline_tickets.raw.routes": {
+   "unique_id": "source.airline_tickets.raw.routes",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "routes",
+   "description": "Raw routes loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Routes",
+    "asset_type": "source",
+    "unique_key": "route_id",
+    "date_column": null
+   },
+   "columns": {
+    "route_id": {
+     "name": "route_id",
+     "data_type": "varchar"
+    },
+    "origin": {
+     "name": "origin",
+     "data_type": "varchar"
+    },
+    "destination": {
+     "name": "destination",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.airline_tickets.raw.fare_classes": {
+   "unique_id": "source.airline_tickets.raw.fare_classes",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "fare_classes",
+   "description": "Raw fare classes loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Fare Classes",
+    "asset_type": "source",
+    "unique_key": "fare_class_id",
+    "date_column": null
+   },
+   "columns": {
+    "fare_class_id": {
+     "name": "fare_class_id",
+     "data_type": "varchar"
+    },
+    "cabin": {
+     "name": "cabin",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.airline_tickets.raw.crew_roster": {
+   "unique_id": "source.airline_tickets.raw.crew_roster",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "crew_roster",
+   "description": "Raw crew roster loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Crew Roster",
+    "asset_type": "source",
+    "unique_key": "roster_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "roster_id": {
+     "name": "roster_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "crew_hours": {
+     "name": "crew_hours",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.airline_tickets.ticket_sales_dashboard": {
+   "name": "ticket_sales_dashboard",
+   "label": "Ticket Sales Dashboard",
+   "type": "dashboard",
+   "description": "Daily ticket sales",
+   "url": "https://bi.example.com/dashboards/ticket_sales_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Ticket Sales",
+      "column": "ticket_sales",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "ticket sales",
+       "tickets",
+       "booking sales"
+      ],
+      "asset": "agg_daily_ticket_sales"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.airline_tickets.agg_daily_ticket_sales"
+    ]
+   }
+  }
+ }
+}

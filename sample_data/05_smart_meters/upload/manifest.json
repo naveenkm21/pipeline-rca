@@ -1,0 +1,306 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "smart_meters",
+  "generated_at": "2026-12-09T02:00:00Z"
+ },
+ "nodes": {
+  "model.smart_meters.stg_readings": {
+   "unique_id": "model.smart_meters.stg_readings",
+   "resource_type": "model",
+   "name": "stg_readings",
+   "alias": "stg_readings",
+   "original_file_path": "models/staging/stg_readings.sql",
+   "raw_code": "select\n    reading_id,\n    meter_id,\n    cast(read_at as date) as event_date,\n    energy_used,\n    tariff,\n    lower(trim(reading_status)) as reading_status\nfrom {{ source('raw', 'readings') }}\nqualify row_number() over (partition by reading_id order by _loaded_at desc) = 1\n",
+   "description": "Cleaned Readings model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Readings",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.smart_meters.raw.readings"
+    ]
+   }
+  },
+  "model.smart_meters.dim_meters": {
+   "unique_id": "model.smart_meters.dim_meters",
+   "resource_type": "model",
+   "name": "dim_meters",
+   "alias": "dim_meters",
+   "original_file_path": "models/staging/dim_meters.sql",
+   "raw_code": "select\n    meter_id,\n    region\nfrom {{ source('raw', 'meters') }}\n",
+   "description": "Meter Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Meter Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.smart_meters.raw.meters"
+    ]
+   }
+  },
+  "model.smart_meters.fct_consumption": {
+   "unique_id": "model.smart_meters.fct_consumption",
+   "resource_type": "model",
+   "name": "fct_consumption",
+   "alias": "fct_consumption",
+   "original_file_path": "models/marts/fct_consumption.sql",
+   "raw_code": "select\n    r.reading_id,\n    r.event_date,\n    m.region,\n    r.tariff,\n    r.energy_used as energy_kwh\nfrom {{ ref('stg_readings') }} as r\nleft join {{ ref('dim_meters') }} as m\n    on r.meter_id = m.meter_id\nwhere r.reading_status <> 'rejected'\n",
+   "description": "Consumption model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Consumption",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.smart_meters.stg_readings",
+     "model.smart_meters.dim_meters"
+    ]
+   }
+  },
+  "model.smart_meters.agg_daily_consumption": {
+   "unique_id": "model.smart_meters.agg_daily_consumption",
+   "resource_type": "model",
+   "name": "agg_daily_consumption",
+   "alias": "agg_daily_consumption",
+   "original_file_path": "models/marts/agg_daily_consumption.sql",
+   "raw_code": "select\n    event_date,\n    sum(energy_kwh) as total_kwh,\n    count(*) as reading_count\nfrom {{ ref('fct_consumption') }}\ngroup by event_date\n",
+   "description": "Daily Consumption model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Consumption",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Energy Consumption",
+      "column": "total_kwh",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "energy consumption",
+       "electricity use",
+       "consumption"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.smart_meters.fct_consumption"
+    ]
+   }
+  },
+  "model.smart_meters.stg_weather": {
+   "unique_id": "model.smart_meters.stg_weather",
+   "resource_type": "model",
+   "name": "stg_weather",
+   "alias": "stg_weather",
+   "original_file_path": "models/staging/stg_weather.sql",
+   "raw_code": "select\n    observation_id,\n    event_date,\n    round(avg_temperature, 0) as avg_temperature\nfrom {{ source('raw', 'weather') }}\n",
+   "description": "Cleaned Weather model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Weather",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.smart_meters.raw.weather"
+    ]
+   }
+  },
+  "test.smart_meters.unique_stg_readings_reading_id": {
+   "resource_type": "test",
+   "name": "unique_stg_readings_reading_id",
+   "depends_on": {
+    "nodes": [
+     "model.smart_meters.stg_readings"
+    ]
+   }
+  },
+  "test.smart_meters.not_null_stg_readings_energy_used": {
+   "resource_type": "test",
+   "name": "not_null_stg_readings_energy_used",
+   "depends_on": {
+    "nodes": [
+     "model.smart_meters.stg_readings"
+    ]
+   }
+  },
+  "test.smart_meters.accepted_range_stg_readings_energy_used": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_readings_energy_used",
+   "depends_on": {
+    "nodes": [
+     "model.smart_meters.stg_readings"
+    ]
+   }
+  },
+  "test.smart_meters.expect_row_count_raw_readings": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_readings",
+   "depends_on": {
+    "nodes": [
+     "source.smart_meters.raw.readings"
+    ]
+   }
+  },
+  "test.smart_meters.not_null_stg_weather_observation_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_weather_observation_id",
+   "depends_on": {
+    "nodes": [
+     "model.smart_meters.stg_weather"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.smart_meters.raw.readings": {
+   "unique_id": "source.smart_meters.raw.readings",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "readings",
+   "description": "Raw readings loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Readings",
+    "asset_type": "source",
+    "unique_key": "reading_id",
+    "date_column": "read_at"
+   },
+   "columns": {
+    "reading_id": {
+     "name": "reading_id",
+     "data_type": "varchar"
+    },
+    "read_at": {
+     "name": "read_at",
+     "data_type": "timestamp"
+    },
+    "meter_id": {
+     "name": "meter_id",
+     "data_type": "varchar"
+    },
+    "energy_used": {
+     "name": "energy_used",
+     "data_type": "double"
+    },
+    "tariff": {
+     "name": "tariff",
+     "data_type": "varchar"
+    },
+    "reading_status": {
+     "name": "reading_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.smart_meters.raw.meters": {
+   "unique_id": "source.smart_meters.raw.meters",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "meters",
+   "description": "Raw meters loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Meters",
+    "asset_type": "source",
+    "unique_key": "meter_id",
+    "date_column": null
+   },
+   "columns": {
+    "meter_id": {
+     "name": "meter_id",
+     "data_type": "varchar"
+    },
+    "region": {
+     "name": "region",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.smart_meters.raw.weather": {
+   "unique_id": "source.smart_meters.raw.weather",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "weather",
+   "description": "Raw weather loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Weather",
+    "asset_type": "source",
+    "unique_key": "observation_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "observation_id": {
+     "name": "observation_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "avg_temperature": {
+     "name": "avg_temperature",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.smart_meters.energy_dashboard": {
+   "name": "energy_dashboard",
+   "label": "Energy Dashboard",
+   "type": "dashboard",
+   "description": "Daily energy consumption",
+   "url": "https://bi.example.com/dashboards/energy_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Energy Consumption",
+      "column": "total_kwh",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "energy consumption",
+       "electricity use",
+       "consumption"
+      ],
+      "asset": "agg_daily_consumption"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.smart_meters.agg_daily_consumption"
+    ]
+   }
+  }
+ }
+}

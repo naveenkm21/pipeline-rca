@@ -1,0 +1,21 @@
+2026-12-03 02:00:00 Running with dbt=1.8.7
+2026-12-03 02:00:11 1 of 5 OK created sql model analytics.stg_orders [INSERT 413]
+2026-12-03 02:00:12 2 of 5 OK created sql model analytics.dim_restaurants
+2026-12-03 02:00:13 3 of 5 OK created sql model analytics.fct_order_value [INSERT 381]
+2026-12-03 02:00:14 4 of 5 OK created sql model analytics.agg_daily_food_sales [INSERT 1]
+2026-12-03 02:00:15 5 of 5 OK created sql model analytics.stg_courier_shifts [INSERT 6]
+2026-12-03 02:00:40 Completed with 0 errors
+2026-12-04 02:00:00 Running with dbt=1.8.7
+2026-12-04 02:00:11 1 of 5 OK created sql model analytics.stg_orders [INSERT 452]
+2026-12-04 02:00:12 2 of 5 OK created sql model analytics.dim_restaurants
+2026-12-04 02:00:13 3 of 5 OK created sql model analytics.fct_order_value [INSERT 399]
+2026-12-04 02:00:14 4 of 5 OK created sql model analytics.agg_daily_food_sales [INSERT 1]
+2026-12-04 02:00:15 5 of 5 OK created sql model analytics.stg_courier_shifts [INSERT 6]
+2026-12-04 02:00:40 Completed with 0 errors
+2026-12-05 02:00:00 Running with dbt=1.8.7
+2026-12-05 02:00:11 1 of 5 OK created sql model analytics.stg_orders [INSERT 440]
+2026-12-05 02:00:12 2 of 5 OK created sql model analytics.dim_restaurants
+2026-12-05 02:00:13 3 of 5 OK created sql model analytics.fct_order_value [INSERT 305]
+2026-12-05 02:00:14 4 of 5 OK created sql model analytics.agg_daily_food_sales [INSERT 1]
+2026-12-05 02:00:15 5 of 5 OK created sql model analytics.stg_courier_shifts [INSERT 6]
+2026-12-05 02:00:40 Completed with 0 errors

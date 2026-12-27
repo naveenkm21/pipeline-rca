@@ -1,0 +1,128 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_visits",
+   "captured_at": "2026-11-18T01:00:00Z",
+   "columns": [
+    {
+     "name": "visit_id",
+     "type": "varchar"
+    },
+    {
+     "name": "checked_in_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "department_id",
+     "type": "varchar"
+    },
+    {
+     "name": "insurer_id",
+     "type": "varchar"
+    },
+    {
+     "name": "charge_amount",
+     "type": "double"
+    },
+    {
+     "name": "visit_type",
+     "type": "varchar"
+    },
+    {
+     "name": "visit_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_staff_rota",
+   "captured_at": "2026-11-18T01:00:00Z",
+   "columns": [
+    {
+     "name": "rota_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "staff_hours",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_visits",
+   "captured_at": "2026-11-19T01:00:00Z",
+   "columns": [
+    {
+     "name": "visit_id",
+     "type": "varchar"
+    },
+    {
+     "name": "checked_in_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "department_id",
+     "type": "varchar"
+    },
+    {
+     "name": "insurer_id",
+     "type": "varchar"
+    },
+    {
+     "name": "charge_amount",
+     "type": "double"
+    },
+    {
+     "name": "visit_type",
+     "type": "varchar"
+    },
+    {
+     "name": "visit_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_staff_rota",
+   "captured_at": "2026-11-19T01:00:00Z",
+   "columns": [
+    {
+     "name": "rota_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "staff_hours",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}

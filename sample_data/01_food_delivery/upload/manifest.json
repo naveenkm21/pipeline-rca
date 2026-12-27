@@ -1,0 +1,314 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "food_delivery",
+  "generated_at": "2026-12-05T02:00:00Z"
+ },
+ "nodes": {
+  "model.food_delivery.stg_orders": {
+   "unique_id": "model.food_delivery.stg_orders",
+   "resource_type": "model",
+   "name": "stg_orders",
+   "alias": "stg_orders",
+   "original_file_path": "models/staging/stg_orders.sql",
+   "raw_code": "select\n    order_id,\n    restaurant_id,\n    cast(ordered_at as date) as event_date,\n    basket_value,\n    voucher_value,\n    city_zone,\n    lower(trim(order_status)) as order_status\nfrom {{ source('raw', 'orders') }}\nqualify row_number() over (partition by order_id order by _loaded_at desc) = 1\n",
+   "description": "Cleaned Orders model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Orders",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.food_delivery.raw.orders"
+    ]
+   }
+  },
+  "model.food_delivery.dim_restaurants": {
+   "unique_id": "model.food_delivery.dim_restaurants",
+   "resource_type": "model",
+   "name": "dim_restaurants",
+   "alias": "dim_restaurants",
+   "original_file_path": "models/staging/dim_restaurants.sql",
+   "raw_code": "select\n    restaurant_id,\n    cuisine,\n    partner_tier\nfrom {{ source('raw', 'restaurants') }}\n",
+   "description": "Restaurant Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Restaurant Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.food_delivery.raw.restaurants"
+    ]
+   }
+  },
+  "model.food_delivery.fct_order_value": {
+   "unique_id": "model.food_delivery.fct_order_value",
+   "resource_type": "model",
+   "name": "fct_order_value",
+   "alias": "fct_order_value",
+   "original_file_path": "models/marts/fct_order_value.sql",
+   "raw_code": "select\n    o.order_id,\n    o.event_date,\n    o.restaurant_id,\n    r.cuisine,\n    o.city_zone,\n    o.basket_value - o.voucher_value as order_value\nfrom {{ ref('stg_orders') }} as o\nleft join {{ ref('dim_restaurants') }} as r\n    on o.restaurant_id = r.restaurant_id\nwhere o.order_status = 'delivered'\n    and o.city_zone <> 'campus'\n",
+   "description": "Order Value model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Order Value",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.food_delivery.stg_orders",
+     "model.food_delivery.dim_restaurants"
+    ]
+   }
+  },
+  "model.food_delivery.agg_daily_food_sales": {
+   "unique_id": "model.food_delivery.agg_daily_food_sales",
+   "resource_type": "model",
+   "name": "agg_daily_food_sales",
+   "alias": "agg_daily_food_sales",
+   "original_file_path": "models/marts/agg_daily_food_sales.sql",
+   "raw_code": "select\n    event_date,\n    sum(order_value) as food_sales,\n    count(*) as delivered_orders\nfrom {{ ref('fct_order_value') }}\ngroup by event_date\n",
+   "description": "Daily Food Sales model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Food Sales",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Food Sales",
+      "column": "food_sales",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "food sales",
+       "delivery sales",
+       "order value"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.food_delivery.fct_order_value"
+    ]
+   }
+  },
+  "model.food_delivery.stg_courier_shifts": {
+   "unique_id": "model.food_delivery.stg_courier_shifts",
+   "resource_type": "model",
+   "name": "stg_courier_shifts",
+   "alias": "stg_courier_shifts",
+   "original_file_path": "models/staging/stg_courier_shifts.sql",
+   "raw_code": "select\n    shift_id,\n    event_date,\n    round(hours_worked, 0) as hours_worked\nfrom {{ source('raw', 'courier_shifts') }}\n",
+   "description": "Cleaned Courier Shifts model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Courier Shifts",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.food_delivery.raw.courier_shifts"
+    ]
+   }
+  },
+  "test.food_delivery.unique_stg_orders_order_id": {
+   "resource_type": "test",
+   "name": "unique_stg_orders_order_id",
+   "depends_on": {
+    "nodes": [
+     "model.food_delivery.stg_orders"
+    ]
+   }
+  },
+  "test.food_delivery.not_null_stg_orders_basket_value": {
+   "resource_type": "test",
+   "name": "not_null_stg_orders_basket_value",
+   "depends_on": {
+    "nodes": [
+     "model.food_delivery.stg_orders"
+    ]
+   }
+  },
+  "test.food_delivery.accepted_range_stg_orders_basket_value": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_orders_basket_value",
+   "depends_on": {
+    "nodes": [
+     "model.food_delivery.stg_orders"
+    ]
+   }
+  },
+  "test.food_delivery.expect_row_count_raw_orders": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_orders",
+   "depends_on": {
+    "nodes": [
+     "source.food_delivery.raw.orders"
+    ]
+   }
+  },
+  "test.food_delivery.not_null_stg_courier_shifts_shift_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_courier_shifts_shift_id",
+   "depends_on": {
+    "nodes": [
+     "model.food_delivery.stg_courier_shifts"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.food_delivery.raw.orders": {
+   "unique_id": "source.food_delivery.raw.orders",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "orders",
+   "description": "Raw orders loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Orders",
+    "asset_type": "source",
+    "unique_key": "order_id",
+    "date_column": "ordered_at"
+   },
+   "columns": {
+    "order_id": {
+     "name": "order_id",
+     "data_type": "varchar"
+    },
+    "ordered_at": {
+     "name": "ordered_at",
+     "data_type": "timestamp"
+    },
+    "restaurant_id": {
+     "name": "restaurant_id",
+     "data_type": "varchar"
+    },
+    "basket_value": {
+     "name": "basket_value",
+     "data_type": "double"
+    },
+    "voucher_value": {
+     "name": "voucher_value",
+     "data_type": "bigint"
+    },
+    "city_zone": {
+     "name": "city_zone",
+     "data_type": "varchar"
+    },
+    "order_status": {
+     "name": "order_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.food_delivery.raw.restaurants": {
+   "unique_id": "source.food_delivery.raw.restaurants",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "restaurants",
+   "description": "Raw restaurants loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Restaurants",
+    "asset_type": "source",
+    "unique_key": "restaurant_id",
+    "date_column": null
+   },
+   "columns": {
+    "restaurant_id": {
+     "name": "restaurant_id",
+     "data_type": "varchar"
+    },
+    "cuisine": {
+     "name": "cuisine",
+     "data_type": "varchar"
+    },
+    "partner_tier": {
+     "name": "partner_tier",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.food_delivery.raw.courier_shifts": {
+   "unique_id": "source.food_delivery.raw.courier_shifts",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "courier_shifts",
+   "description": "Raw courier shifts loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Courier Shifts",
+    "asset_type": "source",
+    "unique_key": "shift_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "shift_id": {
+     "name": "shift_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "hours_worked": {
+     "name": "hours_worked",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.food_delivery.food_sales_dashboard": {
+   "name": "food_sales_dashboard",
+   "label": "Food Sales Dashboard",
+   "type": "dashboard",
+   "description": "Daily food sales",
+   "url": "https://bi.example.com/dashboards/food_sales_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Food Sales",
+      "column": "food_sales",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "food sales",
+       "delivery sales",
+       "order value"
+      ],
+      "asset": "agg_daily_food_sales"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.food_delivery.agg_daily_food_sales"
+    ]
+   }
+  }
+ }
+}

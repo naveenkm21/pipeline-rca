@@ -134,7 +134,7 @@ cd backend
 python -m pytest
 ```
 
-The suite has 41 tests:
+The suite has 42 tests:
 - SQL safety: the validator, the read-only executor, and attempted destructive statements.
 - Lineage and SQL analysis, and the LLM connection check.
 - Agents end to end on generated scenarios.

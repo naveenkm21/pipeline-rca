@@ -1,0 +1,120 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_plays",
+   "captured_at": "2026-12-12T01:00:00Z",
+   "columns": [
+    {
+     "name": "play_id",
+     "type": "varchar"
+    },
+    {
+     "name": "started_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "video_id",
+     "type": "varchar"
+    },
+    {
+     "name": "minutes_watched",
+     "type": "double"
+    },
+    {
+     "name": "device",
+     "type": "varchar"
+    },
+    {
+     "name": "play_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_ad_impressions",
+   "captured_at": "2026-12-12T01:00:00Z",
+   "columns": [
+    {
+     "name": "impression_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "impression_count",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_plays",
+   "captured_at": "2026-12-13T01:00:00Z",
+   "columns": [
+    {
+     "name": "play_id",
+     "type": "varchar"
+    },
+    {
+     "name": "started_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "video_id",
+     "type": "varchar"
+    },
+    {
+     "name": "minutes_watched",
+     "type": "double"
+    },
+    {
+     "name": "device",
+     "type": "varchar"
+    },
+    {
+     "name": "play_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_ad_impressions",
+   "captured_at": "2026-12-13T01:00:00Z",
+   "columns": [
+    {
+     "name": "impression_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "impression_count",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}

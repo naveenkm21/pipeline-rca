@@ -1,0 +1,512 @@
+[
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-11T02:11:00Z",
+  "run": {
+   "runId": "4718663b-3fc1-3750-4d4a-ee367dff609b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-10T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.stg_plays"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.plays"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_plays",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 510
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-11T02:12:00Z",
+  "run": {
+   "runId": "471e084b-87f4-8ee7-5e94-7d69b8ff205b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-10T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.dim_videos"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.videos"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_videos",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-11T02:13:00Z",
+  "run": {
+   "runId": "660b798d-2707-4322-1f6a-6818e7ba4424",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-10T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.fct_play_sessions"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_plays"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_videos"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_play_sessions",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 491
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-11T02:14:00Z",
+  "run": {
+   "runId": "96850932-c3a0-d927-ccb4-386ffe556150",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-10T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.agg_daily_watch_time"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_play_sessions"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_watch_time",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-11T02:15:00Z",
+  "run": {
+   "runId": "5e2386ad-501f-7c90-1c87-984d7b737ee2",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-10T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.stg_ad_impressions"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.ad_impressions"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_ad_impressions",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-12T02:11:00Z",
+  "run": {
+   "runId": "15b6fadc-c30a-6107-a452-843e1be1ce21",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-11T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.stg_plays"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.plays"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_plays",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 488
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-12T02:12:00Z",
+  "run": {
+   "runId": "0768d66b-fb09-7809-c9a7-7c5b19649a4e",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-11T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.dim_videos"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.videos"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_videos",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-12T02:13:00Z",
+  "run": {
+   "runId": "3fed02aa-bda1-ebe1-2923-e3d9b8a0f586",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-11T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.fct_play_sessions"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_plays"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_videos"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_play_sessions",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 468
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-12T02:14:00Z",
+  "run": {
+   "runId": "348e063d-9314-e717-abe2-5bdfc3752fed",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-11T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.agg_daily_watch_time"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_play_sessions"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_watch_time",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-12T02:15:00Z",
+  "run": {
+   "runId": "16911bac-75c8-7350-3a85-afaf16dcf085",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-11T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.stg_ad_impressions"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.ad_impressions"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_ad_impressions",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-13T02:11:00Z",
+  "run": {
+   "runId": "354188f9-74a3-7fe9-1d90-bf9a99c5ee37",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-12T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.stg_plays"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.plays"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_plays",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 751
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-13T02:12:00Z",
+  "run": {
+   "runId": "b38d43b2-ebf5-8790-fb83-5fa8c34bae47",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-12T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.dim_videos"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.videos"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_videos",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-13T02:13:00Z",
+  "run": {
+   "runId": "4e678a5f-fe67-6f08-25af-fedb1cefe5e8",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-12T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.fct_play_sessions"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_plays"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_videos"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_play_sessions",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 734
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-13T02:14:00Z",
+  "run": {
+   "runId": "a79f5143-902e-0de3-ddf4-f9217fde0227",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-12T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.agg_daily_watch_time"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_play_sessions"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_watch_time",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-13T02:15:00Z",
+  "run": {
+   "runId": "9f50085e-0645-3d51-6981-f8304f959c36",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-12T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "video_streaming",
+   "name": "dbt.stg_ad_impressions"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.ad_impressions"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_ad_impressions",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ }
+]

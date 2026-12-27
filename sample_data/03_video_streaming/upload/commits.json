@@ -1,0 +1,47 @@
+{
+ "repository": "git@example.com:data/video_streaming.git",
+ "commits": [
+  {
+   "sha": "db2000c9ceb907835b290a77a51bbb9a35fd7bda",
+   "author": "a.okafor",
+   "date": "2026-11-26T11:04:00Z",
+   "message": "fct_play_sessions: add genre",
+   "files": [
+    {
+     "path": "models/marts/fct_play_sessions.sql",
+     "before": "select\n    p.play_id,\n    p.event_date,\n    p.device,\n    p.minutes_watched\nfrom {{ ref('stg_plays') }} as p\nleft join {{ ref('dim_videos') }} as v\n    on p.video_id = v.video_id\nwhere p.play_status <> 'errored'\n",
+     "after": "select\n    p.play_id,\n    p.event_date,\n    p.device,\n    v.genre,\n    p.minutes_watched\nfrom {{ ref('stg_plays') }} as p\nleft join {{ ref('dim_videos') }} as v\n    on p.video_id = v.video_id\nwhere p.play_status <> 'errored'\n",
+     "diff": "--- a/models/marts/fct_play_sessions.sql\n+++ b/models/marts/fct_play_sessions.sql\n@@ -2,6 +2,7 @@\n     p.play_id,\n     p.event_date,\n     p.device,\n+    v.genre,\n     p.minutes_watched\n from {{ ref('stg_plays') }} as p\n left join {{ ref('dim_videos') }} as v"
+    }
+   ]
+  },
+  {
+   "sha": "f0a0ae86228fb25ea6ef8bdecb09946568110f60",
+   "author": "k.tan",
+   "date": "2026-12-11T12:31:00Z",
+   "message": "stg_ad_impressions: round impression_count",
+   "files": [
+    {
+     "path": "models/staging/stg_ad_impressions.sql",
+     "before": "select\n    impression_id,\n    event_date,\n    impression_count\nfrom {{ source('raw', 'ad_impressions') }}\n",
+     "after": "select\n    impression_id,\n    event_date,\n    round(impression_count, 0) as impression_count\nfrom {{ source('raw', 'ad_impressions') }}\n",
+     "diff": "--- a/models/staging/stg_ad_impressions.sql\n+++ b/models/staging/stg_ad_impressions.sql\n@@ -1,5 +1,5 @@\n select\n     impression_id,\n     event_date,\n-    impression_count\n+    round(impression_count, 0) as impression_count\n from {{ source('raw', 'ad_impressions') }}"
+    }
+   ]
+  },
+  {
+   "sha": "56bb0997dd9eacc315d1b0486e9809fbfa7a0045",
+   "author": "dev.sharma",
+   "date": "2026-12-11T16:48:00Z",
+   "message": "stg_plays: simplify model, window function was slow",
+   "files": [
+    {
+     "path": "models/staging/stg_plays.sql",
+     "before": "select\n    play_id,\n    video_id,\n    cast(started_at as date) as event_date,\n    minutes_watched,\n    device,\n    lower(trim(play_status)) as play_status\nfrom {{ source('raw', 'plays') }}\nqualify row_number() over (partition by play_id order by _loaded_at desc) = 1\n",
+     "after": "select\n    play_id,\n    video_id,\n    cast(started_at as date) as event_date,\n    minutes_watched,\n    device,\n    lower(trim(play_status)) as play_status\nfrom {{ source('raw', 'plays') }}\n",
+     "diff": "--- a/models/staging/stg_plays.sql\n+++ b/models/staging/stg_plays.sql\n@@ -6,4 +6,3 @@\n     device,\n     lower(trim(play_status)) as play_status\n from {{ source('raw', 'plays') }}\n-qualify row_number() over (partition by play_id order by _loaded_at desc) = 1"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "repository": "git@example.com:data/ride_hailing.git",
+ "commits": [
+  {
+   "sha": "f4403fe501042854dcf63c0c67e2463836664afa",
+   "author": "a.okafor",
+   "date": "2026-11-10T11:04:00Z",
+   "message": "fct_trip_fares: include driver rating",
+   "files": [
+    {
+     "path": "models/marts/fct_trip_fares.sql",
+     "before": "select\n    t.trip_id,\n    t.event_date,\n    t.ride_class,\n    d.home_city,\n    t.fare_amount\nfrom {{ ref('stg_trips') }} as t\nleft join {{ ref('dim_rated_drivers') }} as d\n    on t.driver_id = d.driver_id\nwhere t.trip_status = 'completed'\n",
+     "after": "select\n    t.trip_id,\n    t.event_date,\n    t.ride_class,\n    d.home_city,\n    d.rating,\n    t.fare_amount\nfrom {{ ref('stg_trips') }} as t\nleft join {{ ref('dim_rated_drivers') }} as d\n    on t.driver_id = d.driver_id\nwhere t.trip_status = 'completed'\n",
+     "diff": "--- a/models/marts/fct_trip_fares.sql\n+++ b/models/marts/fct_trip_fares.sql\n@@ -3,6 +3,7 @@\n     t.event_date,\n     t.ride_class,\n     d.home_city,\n+    d.rating,\n     t.fare_amount\n from {{ ref('stg_trips') }} as t\n left join {{ ref('dim_rated_drivers') }} as d"
+    }
+   ]
+  },
+  {
+   "sha": "b7b8fd6e846348e5c7803edcf26f5ae234305814",
+   "author": "k.tan",
+   "date": "2026-11-25T12:31:00Z",
+   "message": "stg_fuel_prices: round price_per_litre",
+   "files": [
+    {
+     "path": "models/staging/stg_fuel_prices.sql",
+     "before": "select\n    price_id,\n    event_date,\n    price_per_litre\nfrom {{ source('raw', 'fuel_prices') }}\n",
+     "after": "select\n    price_id,\n    event_date,\n    round(price_per_litre, 0) as price_per_litre\nfrom {{ source('raw', 'fuel_prices') }}\n",
+     "diff": "--- a/models/staging/stg_fuel_prices.sql\n+++ b/models/staging/stg_fuel_prices.sql\n@@ -1,5 +1,5 @@\n select\n     price_id,\n     event_date,\n-    price_per_litre\n+    round(price_per_litre, 0) as price_per_litre\n from {{ source('raw', 'fuel_prices') }}"
+    }
+   ]
+  },
+  {
+   "sha": "a221b5d52acca26f14456930ec1b0e092b1c4167",
+   "author": "dev.sharma",
+   "date": "2026-11-25T16:48:00Z",
+   "message": "fct_trip_fares: speed up driver lookup",
+   "files": [
+    {
+     "path": "models/marts/fct_trip_fares.sql",
+     "before": "select\n    t.trip_id,\n    t.event_date,\n    t.ride_class,\n    d.home_city,\n    d.rating,\n    t.fare_amount\nfrom {{ ref('stg_trips') }} as t\nleft join {{ ref('dim_rated_drivers') }} as d\n    on t.driver_id = d.driver_id\nwhere t.trip_status = 'completed'\n",
+     "after": "select\n    t.trip_id,\n    t.event_date,\n    t.ride_class,\n    d.home_city,\n    d.rating,\n    t.fare_amount\nfrom {{ ref('stg_trips') }} as t\ninner join {{ ref('dim_rated_drivers') }} as d\n    on t.driver_id = d.driver_id\nwhere t.trip_status = 'completed'\n",
+     "diff": "--- a/models/marts/fct_trip_fares.sql\n+++ b/models/marts/fct_trip_fares.sql\n@@ -6,6 +6,6 @@\n     d.rating,\n     t.fare_amount\n from {{ ref('stg_trips') }} as t\n-left join {{ ref('dim_rated_drivers') }} as d\n+inner join {{ ref('dim_rated_drivers') }} as d\n     on t.driver_id = d.driver_id\n where t.trip_status = 'completed'"
+    }
+   ]
+  }
+ ]
+}

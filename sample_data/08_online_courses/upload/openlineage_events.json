@@ -1,0 +1,512 @@
+[
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T02:11:00Z",
+  "run": {
+   "runId": "32996724-5848-061a-32e0-1eac80821c5b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-19T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.stg_enrolments"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.enrolments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_enrolments",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 373
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T02:12:00Z",
+  "run": {
+   "runId": "afdc0a39-07bd-af27-97f7-99f88e9957dd",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-19T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.dim_courses"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.courses"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_courses",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T02:13:00Z",
+  "run": {
+   "runId": "62ca29e4-4ca5-e9ad-b007-8cba5af675a1",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-19T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.fct_course_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_enrolments"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_courses"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_course_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 333
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T02:14:00Z",
+  "run": {
+   "runId": "d58e793c-11dd-cbdb-be86-ec992a38c943",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-19T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.agg_daily_course_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_course_sales"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_course_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-20T02:15:00Z",
+  "run": {
+   "runId": "14cc1812-f300-9286-d066-d83e1bfa1387",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-19T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.stg_support_tickets"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.support_tickets"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_support_tickets",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-21T02:11:00Z",
+  "run": {
+   "runId": "f3d4d673-8852-d419-0e0c-8c8726adb783",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-20T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.stg_enrolments"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.enrolments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_enrolments",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 389
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-21T02:12:00Z",
+  "run": {
+   "runId": "f41b3ba9-7d39-0fbb-b33c-d996a5170cf4",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-20T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.dim_courses"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.courses"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_courses",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-21T02:13:00Z",
+  "run": {
+   "runId": "7401e213-9abd-792a-6e88-31fb4662bfd4",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-20T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.fct_course_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_enrolments"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_courses"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_course_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 353
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-21T02:14:00Z",
+  "run": {
+   "runId": "b55f4ee2-c2f6-b120-d8ab-d234f7c9d35e",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-20T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.agg_daily_course_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_course_sales"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_course_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-21T02:15:00Z",
+  "run": {
+   "runId": "da962bac-93c8-7086-d83e-ba9abedd1ab0",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-20T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.stg_support_tickets"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.support_tickets"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_support_tickets",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-22T02:11:00Z",
+  "run": {
+   "runId": "4d34535a-5c74-46d1-988b-65bb0b8d9d0e",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-21T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.stg_enrolments"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.enrolments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_enrolments",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 273
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-22T02:12:00Z",
+  "run": {
+   "runId": "8af78a39-7daa-66c6-9d5b-cd6502524a1b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-21T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.dim_courses"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.courses"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_courses",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-22T02:13:00Z",
+  "run": {
+   "runId": "a2c2865c-8a76-664d-2792-1cbe4fa9abc7",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-21T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.fct_course_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_enrolments"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_courses"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_course_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 249
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-22T02:14:00Z",
+  "run": {
+   "runId": "1ddb01ba-e2e7-ee77-b034-a6ea313aec3d",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-21T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.agg_daily_course_sales"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_course_sales"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_course_sales",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-22T02:15:00Z",
+  "run": {
+   "runId": "b29a7d3a-58c4-5d4e-732d-4cc240d9b65f",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-21T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "online_courses",
+   "name": "dbt.stg_support_tickets"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.support_tickets"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_support_tickets",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ }
+]

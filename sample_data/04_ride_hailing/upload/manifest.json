@@ -1,0 +1,310 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "ride_hailing",
+  "generated_at": "2026-11-27T02:00:00Z"
+ },
+ "nodes": {
+  "model.ride_hailing.stg_trips": {
+   "unique_id": "model.ride_hailing.stg_trips",
+   "resource_type": "model",
+   "name": "stg_trips",
+   "alias": "stg_trips",
+   "original_file_path": "models/staging/stg_trips.sql",
+   "raw_code": "select\n    trip_id,\n    driver_id,\n    cast(requested_at as date) as event_date,\n    fare_amount,\n    ride_class,\n    lower(trim(trip_status)) as trip_status\nfrom {{ source('raw', 'trips') }}\nqualify row_number() over (partition by trip_id order by _loaded_at desc) = 1\n",
+   "description": "Cleaned Trips model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Trips",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.ride_hailing.raw.trips"
+    ]
+   }
+  },
+  "model.ride_hailing.dim_rated_drivers": {
+   "unique_id": "model.ride_hailing.dim_rated_drivers",
+   "resource_type": "model",
+   "name": "dim_rated_drivers",
+   "alias": "dim_rated_drivers",
+   "original_file_path": "models/staging/dim_rated_drivers.sql",
+   "raw_code": "-- new drivers have no rating yet and are not in this table\nselect\n    driver_id,\n    home_city,\n    rating\nfrom {{ source('raw', 'drivers') }}\nwhere rating is not null\n",
+   "description": "Rated Drivers model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Rated Drivers",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.ride_hailing.raw.drivers"
+    ]
+   }
+  },
+  "model.ride_hailing.fct_trip_fares": {
+   "unique_id": "model.ride_hailing.fct_trip_fares",
+   "resource_type": "model",
+   "name": "fct_trip_fares",
+   "alias": "fct_trip_fares",
+   "original_file_path": "models/marts/fct_trip_fares.sql",
+   "raw_code": "select\n    t.trip_id,\n    t.event_date,\n    t.ride_class,\n    d.home_city,\n    d.rating,\n    t.fare_amount\nfrom {{ ref('stg_trips') }} as t\ninner join {{ ref('dim_rated_drivers') }} as d\n    on t.driver_id = d.driver_id\nwhere t.trip_status = 'completed'\n",
+   "description": "Trip Fares model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Trip Fares",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.ride_hailing.stg_trips",
+     "model.ride_hailing.dim_rated_drivers"
+    ]
+   }
+  },
+  "model.ride_hailing.agg_daily_fares": {
+   "unique_id": "model.ride_hailing.agg_daily_fares",
+   "resource_type": "model",
+   "name": "agg_daily_fares",
+   "alias": "agg_daily_fares",
+   "original_file_path": "models/marts/agg_daily_fares.sql",
+   "raw_code": "select\n    event_date,\n    sum(fare_amount) as total_fares,\n    count(*) as completed_trips\nfrom {{ ref('fct_trip_fares') }}\ngroup by event_date\n",
+   "description": "Daily Fares model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Fares",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Ride Fares",
+      "column": "total_fares",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "fares",
+       "fare income",
+       "trip fares"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.ride_hailing.fct_trip_fares"
+    ]
+   }
+  },
+  "model.ride_hailing.stg_fuel_prices": {
+   "unique_id": "model.ride_hailing.stg_fuel_prices",
+   "resource_type": "model",
+   "name": "stg_fuel_prices",
+   "alias": "stg_fuel_prices",
+   "original_file_path": "models/staging/stg_fuel_prices.sql",
+   "raw_code": "select\n    price_id,\n    event_date,\n    round(price_per_litre, 0) as price_per_litre\nfrom {{ source('raw', 'fuel_prices') }}\n",
+   "description": "Cleaned Fuel Prices model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Fuel Prices",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.ride_hailing.raw.fuel_prices"
+    ]
+   }
+  },
+  "test.ride_hailing.unique_stg_trips_trip_id": {
+   "resource_type": "test",
+   "name": "unique_stg_trips_trip_id",
+   "depends_on": {
+    "nodes": [
+     "model.ride_hailing.stg_trips"
+    ]
+   }
+  },
+  "test.ride_hailing.not_null_stg_trips_fare_amount": {
+   "resource_type": "test",
+   "name": "not_null_stg_trips_fare_amount",
+   "depends_on": {
+    "nodes": [
+     "model.ride_hailing.stg_trips"
+    ]
+   }
+  },
+  "test.ride_hailing.accepted_range_stg_trips_fare_amount": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_trips_fare_amount",
+   "depends_on": {
+    "nodes": [
+     "model.ride_hailing.stg_trips"
+    ]
+   }
+  },
+  "test.ride_hailing.expect_row_count_raw_trips": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_trips",
+   "depends_on": {
+    "nodes": [
+     "source.ride_hailing.raw.trips"
+    ]
+   }
+  },
+  "test.ride_hailing.not_null_stg_fuel_prices_price_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_fuel_prices_price_id",
+   "depends_on": {
+    "nodes": [
+     "model.ride_hailing.stg_fuel_prices"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.ride_hailing.raw.trips": {
+   "unique_id": "source.ride_hailing.raw.trips",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "trips",
+   "description": "Raw trips loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Trips",
+    "asset_type": "source",
+    "unique_key": "trip_id",
+    "date_column": "requested_at"
+   },
+   "columns": {
+    "trip_id": {
+     "name": "trip_id",
+     "data_type": "varchar"
+    },
+    "requested_at": {
+     "name": "requested_at",
+     "data_type": "timestamp"
+    },
+    "driver_id": {
+     "name": "driver_id",
+     "data_type": "varchar"
+    },
+    "fare_amount": {
+     "name": "fare_amount",
+     "data_type": "double"
+    },
+    "ride_class": {
+     "name": "ride_class",
+     "data_type": "varchar"
+    },
+    "trip_status": {
+     "name": "trip_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.ride_hailing.raw.drivers": {
+   "unique_id": "source.ride_hailing.raw.drivers",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "drivers",
+   "description": "Raw drivers loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Drivers",
+    "asset_type": "source",
+    "unique_key": "driver_id",
+    "date_column": null
+   },
+   "columns": {
+    "driver_id": {
+     "name": "driver_id",
+     "data_type": "varchar"
+    },
+    "home_city": {
+     "name": "home_city",
+     "data_type": "varchar"
+    },
+    "rating": {
+     "name": "rating",
+     "data_type": "double"
+    }
+   }
+  },
+  "source.ride_hailing.raw.fuel_prices": {
+   "unique_id": "source.ride_hailing.raw.fuel_prices",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "fuel_prices",
+   "description": "Raw fuel prices loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Fuel Prices",
+    "asset_type": "source",
+    "unique_key": "price_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "price_id": {
+     "name": "price_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "price_per_litre": {
+     "name": "price_per_litre",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.ride_hailing.fares_dashboard": {
+   "name": "fares_dashboard",
+   "label": "Fares Dashboard",
+   "type": "dashboard",
+   "description": "Daily ride fares",
+   "url": "https://bi.example.com/dashboards/fares_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Ride Fares",
+      "column": "total_fares",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "fares",
+       "fare income",
+       "trip fares"
+      ],
+      "asset": "agg_daily_fares"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.ride_hailing.agg_daily_fares"
+    ]
+   }
+  }
+ }
+}

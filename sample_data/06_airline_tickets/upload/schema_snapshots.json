@@ -1,0 +1,128 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_bookings",
+   "captured_at": "2026-11-30T01:00:00Z",
+   "columns": [
+    {
+     "name": "booking_id",
+     "type": "varchar"
+    },
+    {
+     "name": "booked_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "route_id",
+     "type": "varchar"
+    },
+    {
+     "name": "fare_class_id",
+     "type": "varchar"
+    },
+    {
+     "name": "ticket_price",
+     "type": "double"
+    },
+    {
+     "name": "sales_channel",
+     "type": "varchar"
+    },
+    {
+     "name": "booking_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_crew_roster",
+   "captured_at": "2026-11-30T01:00:00Z",
+   "columns": [
+    {
+     "name": "roster_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "crew_hours",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_bookings",
+   "captured_at": "2026-12-01T01:00:00Z",
+   "columns": [
+    {
+     "name": "booking_id",
+     "type": "varchar"
+    },
+    {
+     "name": "booked_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "route_id",
+     "type": "varchar"
+    },
+    {
+     "name": "fare_class_id",
+     "type": "varchar"
+    },
+    {
+     "name": "ticket_price",
+     "type": "double"
+    },
+    {
+     "name": "sales_channel",
+     "type": "varchar"
+    },
+    {
+     "name": "booking_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_crew_roster",
+   "captured_at": "2026-12-01T01:00:00Z",
+   "columns": [
+    {
+     "name": "roster_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "crew_hours",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}
