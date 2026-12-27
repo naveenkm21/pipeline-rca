@@ -36,7 +36,13 @@ def discover(ctx: PipelineContext, si: dict, config: InvestigationConfig, emit: 
     paths = source_paths(g, target)
     metric_asset = si.get("metric_asset")
     through_metric = [p for p in paths if metric_asset in p] or paths
-    primary = max(through_metric, key=lambda p: (len(p), [-ord(c) for c in p[0][:3]])) if through_metric else [target]
+    metric_column = si.get("metric_column")
+
+    def flow(p: list[str]) -> int:
+        """How many assets on the path carry the metric's own column (a lookup-table path loses it at the join)."""
+        return len(ctx.measure_chain(metric_asset, metric_column, p)) if metric_column and metric_asset in p else 0
+
+    primary = max(through_metric, key=lambda p: (flow(p), len(p))) if through_metric else [target]
     candidates = sorted(a for a in distances if g.nodes[a].get("asset_type") != "dashboard")
     impact = sorted({d for a in distances for d in downstream_impact(g, a)} - set(distances))
     emit(NAME, "log", {"message": f"Target {target}: {len(candidates)} upstream assets, {len(paths)} source paths"})
