@@ -5,7 +5,7 @@ Each has one injected fault, except the last, where nothing is broken.
 
 ## How to use one
 
-1. Open the app and go to **Pipeline explorer → New pipeline**.
+1. Open the app and go to **Pipelines → New pipeline**.
 2. Type a name, then add **every file** from that dataset's `upload` folder (Ctrl+A in the file picker). Click **Create**.
 3. Go to **New investigation**, choose the pipeline, and paste the title, description and dates below. Leave the metric on "Infer from description".
 4. Click **Start investigation**, then compare the result with the answer key at the bottom.

@@ -2,85 +2,53 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
-  Background, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, useReactFlow, type Edge, type Node, type NodeProps,
+  Controls, Handle, MiniMap, Position, ReactFlow, useReactFlow, type Edge, type Node, type NodeProps,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
-import { AlertTriangle, BarChart3, Database, FileCode2, LayoutDashboard, Layers, XCircle } from "lucide-react"
 import { useTheme } from "next-themes"
 import type { GraphPayload, GraphNode } from "@/lib/types"
 import { cn } from "@/lib/utils"
-
-const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
-  source: Database, staging: Layers, transformation: FileCode2, aggregate: BarChart3, dashboard: LayoutDashboard,
-}
 
 type Direction = "LR" | "TB"
 type NodeData = GraphNode & { state: "root" | "path" | "selected" | "upstream" | "downstream" | "dim" | "normal"; dir: Direction }
 
 // Layout grid (px, in graph space) for each orientation.
-const NODE_W = 200
-const NODE_H = 72
-const GAP = { LR: { layer: 235, row: 95 }, TB: { layer: 115, row: 225 } }
+const NODE = { LR: { w: 170, h: 84 }, TB: { w: 200, h: 56 } }
+const GAP = { LR: { layer: 190, row: 104 }, TB: { layer: 92, row: 225 } }
 
 /** Pick the orientation that fits the container at the larger zoom, so labels stay readable. */
 function pickDirection(layers: number, widest: number, w: number, h: number): Direction {
   if (!w || !h) return "LR"
   const zoom = (gw: number, gh: number) => Math.min(w / gw, h / gh)
-  const lr = zoom((layers - 1) * GAP.LR.layer + NODE_W, (widest - 1) * GAP.LR.row + NODE_H)
-  const tb = zoom((widest - 1) * GAP.TB.row + NODE_W, (layers - 1) * GAP.TB.layer + NODE_H)
+  const lr = zoom((layers - 1) * GAP.LR.layer + NODE.LR.w, (widest - 1) * GAP.LR.row + NODE.LR.h)
+  const tb = zoom((widest - 1) * GAP.TB.row + NODE.TB.w, (layers - 1) * GAP.TB.layer + NODE.TB.h)
   return tb > lr * 1.15 ? "TB" : "LR"
 }
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false)
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const on = () => setReduced(mq.matches)
-    on()
-    mq.addEventListener("change", on)
-    return () => mq.removeEventListener("change", on)
-  }, [])
-  return reduced
-}
-
+/** A stop: the dot sits on the line, the label beside it (top to bottom) or under it (left to right). */
 function AssetNode({ data }: NodeProps<Node<NodeData>>) {
-  const Icon = TYPE_ICON[data.asset_type] ?? FileCode2
   const failed = data.last_run && data.last_run.state !== "COMPLETE"
+  const tb = data.dir === "TB"
+  const tests = data.failing_tests?.length ?? 0
+  const handle = { opacity: 0, left: tb ? 16 : "50%", top: tb ? "50%" : 16, right: "auto", bottom: "auto", transform: "translate(-50%, -50%)", pointerEvents: "none" as const }
   return (
-    <div
-      className={cn(
-        "w-[200px] rounded-lg border bg-card px-3 py-2 text-left shadow-sm transition-all",
-        data.state === "root" && "border-red-500 ring-2 ring-red-500/30",
-        data.state === "path" && "border-primary ring-2 ring-primary/25",
-        data.state === "selected" && "border-primary ring-2 ring-primary/50",
-        data.state === "upstream" && "border-sky-500/70 bg-sky-500/5",
-        data.state === "downstream" && "border-amber-500/70 bg-amber-500/5",
-        data.state === "dim" && "opacity-40",
-      )}
-    >
-      <Handle type="target" position={data.dir === "TB" ? Position.Top : Position.Left} className="!bg-muted-foreground" />
-      <div className="flex items-center gap-1.5">
-        <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="truncate text-xs font-semibold">{data.name}</span>
-      </div>
-      <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">{data.key}</div>
-      <div className="mt-1 flex flex-wrap items-center gap-1">
-        <span className="rounded bg-muted px-1 text-[10px] capitalize text-muted-foreground">{data.asset_type}</span>
-        {data.provenance?.includes("openlineage") && !data.provenance.includes("dbt") && (
-          <span className="rounded bg-violet-500/10 px-1 text-[10px] text-violet-700 dark:text-violet-300">runtime only</span>
-        )}
-        {failed && (
-          <span className="flex items-center gap-0.5 rounded bg-red-500/10 px-1 text-[10px] text-red-700 dark:text-red-300">
-            <XCircle className="size-2.5" /> run {data.last_run!.state.toLowerCase()}
-          </span>
-        )}
-        {data.failing_tests?.length > 0 && (
-          <span className="flex items-center gap-0.5 rounded bg-amber-500/10 px-1 text-[10px] text-amber-700 dark:text-amber-300">
-            <AlertTriangle className="size-2.5" /> {data.failing_tests.length} test{data.failing_tests.length > 1 ? "s" : ""}
-          </span>
-        )}
-      </div>
-      <Handle type="source" position={data.dir === "TB" ? Position.Bottom : Position.Right} className="!bg-muted-foreground" />
+    <div style={{ width: NODE[data.dir].w, height: NODE[data.dir].h }}
+      className={cn("relative flex cursor-pointer rounded-md transition-opacity", tb ? "items-center pl-9 text-left" : "flex-col items-center pt-8 text-center", data.state === "dim" && "opacity-45")}>
+      <Handle type="target" position={tb ? Position.Top : Position.Left} style={handle} />
+      <Handle type="source" position={tb ? Position.Bottom : Position.Right} style={handle} />
+      <span className={cn("absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-foreground bg-card", tb ? "top-1/2 left-4" : "top-4 left-1/2",
+        data.state === "root" && "size-7 border-card bg-fault outline-2 outline-fault",
+        data.state === "path" && "border-primary",
+        data.state === "selected" && "size-6 border-primary bg-primary outline-3 outline-primary/30",
+        data.state === "upstream" && "border-(--chart-2)",
+        data.state === "downstream" && "border-(--chart-4)")} />
+      <span className={cn("relative min-w-0 max-w-full rounded-sm bg-card px-1", data.state === "selected" && "bg-accent")}>
+        <span className={cn("block truncate text-[13px] leading-tight font-semibold", data.state === "root" && "text-fault")}>{data.name}</span>
+        <span className="block truncate font-mono text-[11px] text-muted-foreground">{data.key}</span>
+        {failed ? <span className="block truncate text-xs text-fault">run {data.last_run!.state.toLowerCase()}</span>
+          : tests > 0 ? <span className="block truncate text-xs text-warn">{tests} test{tests > 1 ? "s" : ""} failing</span>
+          : data.provenance?.includes("openlineage") && !data.provenance.includes("dbt") && <span className="block truncate text-xs text-muted-foreground">runtime only</span>}
+      </span>
     </div>
   )
 }
@@ -133,7 +101,6 @@ export function PipelineGraph({
 }) {
   const { resolvedTheme } = useTheme()
   const box = useRef<HTMLDivElement>(null)
-  const reducedMotion = usePrefersReducedMotion()
   const [size, setSize] = useState({ w: 0, h: 0 })
   useEffect(() => {
     const el = box.current
@@ -179,29 +146,29 @@ export function PipelineGraph({
         (down.has(e.target) || e.target === selected) && (down.has(e.source) || e.source === selected)
       const runtimeOnly = e.provenance.includes("openlineage") && !e.provenance.includes("dbt")
       const declaredOnly = e.provenance.includes("dbt") && !e.provenance.includes("openlineage") && graph.edges.some((x) => x.provenance.includes("openlineage"))
-      const color = onPath ? "var(--primary)" : inFocus && focusing ? "oklch(0.65 0.13 230)" : "var(--muted-foreground)"
+      const fromRoot = onPath && !!rootKey && highlightPath.includes(rootKey) && highlightPath.indexOf(e.source) >= highlightPath.indexOf(rootKey)
+      const downhill = focusing && (down.has(e.target) && (down.has(e.source) || e.source === selected))
+      const color = fromRoot ? "var(--fault)" : onPath ? "var(--primary)" : focusing && inFocus ? (downhill ? "var(--chart-4)" : "var(--chart-2)") : "var(--input)"
       return {
-        id, source: e.source, target: e.target, animated: onPath && !reducedMotion,
-        style: { stroke: color, strokeWidth: onPath ? 2.2 : 1.2, strokeDasharray: runtimeOnly ? "6 4" : declaredOnly ? "2 3" : undefined, opacity: (path.size && !onPath && !focusing) || (focusing && !inFocus) ? 0.35 : 1 },
-        markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
+        id, source: e.source, target: e.target, type: "smoothstep", animated: false,
+        style: { stroke: color, strokeWidth: onPath || (focusing && inFocus) ? 6 : 4, strokeDasharray: runtimeOnly ? "10 6" : declaredOnly ? "4 4" : undefined, opacity: (path.size && !onPath && !focusing) || (focusing && !inFocus) ? 0.35 : 1 },
         label: undefined,
         data: { provenance: e.provenance },
       }
     })
     return { nodes, edges }
-  }, [graph, byLayer, dir, reducedMotion, highlightPath, rootKey, selected, focus])
+  }, [graph, byLayer, dir, highlightPath, rootKey, selected, focus])
 
   return (
-    <div ref={box} className="overflow-hidden rounded-lg border bg-muted/20" style={{ height }}>
+    <div ref={box} className="overflow-hidden rounded-lg border bg-card" style={{ height }}>
       <ReactFlow
         key={dir /* remount so the initial fitView uses the new layout */}
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.15 }}
         minZoom={0.2} maxZoom={2} nodesDraggable nodesConnectable={false} forceColorMode={resolvedTheme === "dark" ? "dark" : "light"}
         onNodeClick={(_, n) => onSelect?.(n.id === selected ? null : n.id)} onPaneClick={() => onSelect?.(null)}
-        proOptions={{ hideAttribution: true }}
+        proOptions={{ hideAttribution: true }} style={{ backgroundColor: "transparent" }}
       >
         <FitOnResize target={box} depKey={dir + graph.nodes.map((n) => n.key).join(",")} />
-        <Background gap={18} size={1} />
         <Controls showInteractive={false} />
         <MiniMap pannable zoomable className="!hidden lg:!block" style={{ width: 140, height: 90 }} nodeStrokeWidth={2} />
       </ReactFlow>
@@ -211,13 +178,13 @@ export function PipelineGraph({
 
 export function GraphLegend({ showPath = false }: { showPath?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      {showPath && <span className="flex items-center gap-1.5"><span className="h-0.5 w-5 bg-primary" /> investigation path</span>}
-      {showPath && <span className="flex items-center gap-1.5"><span className="size-3 rounded border-2 border-red-500" /> root cause</span>}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+      {showPath && <span className="flex items-center gap-1.5"><span className="h-1.5 w-5 rounded-full bg-primary" /> investigated path</span>}
+      {showPath && <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-fault" /> root cause</span>}
       <span className="flex items-center gap-1.5"><span className="h-0 w-5 border-t border-dashed border-muted-foreground" /> runtime only (OpenLineage)</span>
       <span className="flex items-center gap-1.5"><span className="h-0 w-5 border-t border-dotted border-muted-foreground" /> declared, not observed</span>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded border border-sky-500 bg-sky-500/10" /> upstream</span>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded border border-amber-500 bg-amber-500/10" /> downstream</span>
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border-[3px] border-(--chart-2)" /> upstream of selection</span>
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border-[3px] border-(--chart-4)" /> downstream of selection</span>
     </div>
   )
 }

@@ -107,8 +107,8 @@ function NewInvestigation() {
       <>
         <PageHeader title="New investigation" />
         <EmptyState icon={Workflow} title="Register a pipeline first"
-          description="An investigation needs a pipeline with lineage artefacts. Add the synthetic sample or create your own in the Pipeline explorer."
-          action={<Button asChild><Link href="/pipelines">Open Pipeline explorer</Link></Button>} />
+          description="An investigation needs a pipeline with lineage artefacts. Add the synthetic sample or create your own on the Pipelines page."
+          action={<Button asChild><Link href="/pipelines">Open Pipelines</Link></Button>} />
       </>
     )
   }
@@ -120,7 +120,7 @@ function NewInvestigation() {
         <div className="space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Incident</CardTitle>
+              <CardTitle className="text-lg">Incident</CardTitle>
               <CardDescription>What was observed, where, and when.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -140,8 +140,8 @@ function NewInvestigation() {
                 </div>
                 {fe.pipeline && <p className="text-xs text-destructive">{fe.pipeline}</p>}
                 {pipeline && !pipeline.has_warehouse && (
-                  <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-300"><Info className="mt-0.5 size-3.5 shrink-0" />
-                    This pipeline has no queryable data yet (no CSV uploads), so data-level validation queries cannot run. Upload CSV extracts in the Pipeline explorer for stronger conclusions.</p>
+                  <p className="flex items-start gap-1.5 text-xs text-warn"><Info className="mt-0.5 size-3.5 shrink-0" />
+                    This pipeline has no queryable data yet (no CSV uploads), so data-level validation queries cannot run. Upload CSV extracts on the Pipelines page for stronger conclusions.</p>
                 )}
               </div>
               <div className="space-y-1.5">
@@ -186,7 +186,7 @@ function NewInvestigation() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Additional evidence (optional)</CardTitle>
+              <CardTitle className="text-lg">Additional evidence (optional)</CardTitle>
               <CardDescription>
                 Files attached here are used only by this investigation: SQL, logs, Git diffs, dbt artefacts, test results, CSV extracts or notes.
                 Document text is treated as data and never as instructions to the agents.
@@ -199,7 +199,7 @@ function NewInvestigation() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Run configuration</CardTitle>
+              <CardTitle className="text-lg">Run configuration</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">

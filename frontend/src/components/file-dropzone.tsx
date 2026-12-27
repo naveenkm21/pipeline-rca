@@ -27,7 +27,7 @@ export function FileDropzone({ files, onChange, disabled }: { files: File[]; onC
       else if (next.length >= MAX_FILES) errs.push(`At most ${MAX_FILES} files per upload`)
       else next.push(f)
     }
-    setErrors(errs)
+    setErrors([...new Set(errs)])
     onChange(next)
   }
 
@@ -50,11 +50,14 @@ export function FileDropzone({ files, onChange, disabled }: { files: File[]; onC
       </div>
       {errors.length > 0 && <ul className="space-y-0.5 text-xs text-destructive">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       {files.length > 0 && (
-        <ul className="divide-y rounded-md border text-sm">
+        <p className="text-[13px] text-muted-foreground" aria-live="polite">{files.length} file{files.length === 1 ? "" : "s"} selected</p>
+      )}
+      {files.length > 0 && (
+        <ul tabIndex={0} aria-label="Selected files" className="max-h-44 divide-y overflow-y-auto rounded-md border text-sm">
           {files.map((f, i) => (
             <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
-              <span className="truncate font-mono text-xs">{f.name}</span>
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="min-w-0 truncate font-mono text-xs">{f.name}</span>
+              <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                 {bytes(f.size)}
                 <Button type="button" variant="ghost" size="icon" className="size-6" aria-label={`Remove ${f.name}`} disabled={disabled}
                   onClick={() => onChange(files.filter((_, j) => j !== i))}><X /></Button>

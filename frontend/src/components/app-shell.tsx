@@ -3,10 +3,8 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
-import {
-  Activity, BarChart3, Database, FileSearch, FlaskConical, History, LayoutDashboard, LogOut, Menu, Monitor, Moon,
-  PlusCircle, Settings, Sun, Workflow,
-} from "lucide-react"
+import { useState } from "react"
+import { BarChart3, LogOut, Menu, Monitor, Moon, Plus, Settings, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import {
@@ -17,53 +15,42 @@ import { useAuth } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/investigations/new", label: "New investigation", icon: PlusCircle },
-  { href: "/history", label: "Investigations", icon: History },
-  { href: "/pipelines", label: "Pipeline explorer", icon: Workflow },
-  { href: "/evidence", label: "Evidence repository", icon: FileSearch },
-  { href: "/evaluation", label: "Evaluation", icon: FlaskConical },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard", label: "Overview" },
+  { href: "/history", label: "Investigations" },
+  { href: "/pipelines", label: "Pipelines" },
+  { href: "/evidence", label: "Evidence" },
+  { href: "/evaluation", label: "Evaluation" },
 ]
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const path = usePathname()
+function isActive(href: string, path: string) {
+  return href === "/history" ? path === href || path.startsWith("/investigations/") : path.startsWith(href)
+}
+
+/** Two stops on a line, the second one marked: the product's mark. */
+export function Logo({ className }: { className?: string }) {
   return (
-    <nav className="flex flex-col gap-0.5" aria-label="Main">
-      {NAV.map(({ href, label, icon: Icon }) => {
-        const active = href === "/investigations/new" ? path === href
-          : href === "/history" ? path === "/history" || (path.startsWith("/investigations/") && path !== "/investigations/new")
-          : path.startsWith(href)
-        return (
-          <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-            className={cn("flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
-              active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground")}>
-            <Icon className="size-4" />
-            {label}
-          </Link>
-        )
-      })}
-    </nav>
+    <svg viewBox="0 0 34 16" className={cn("h-4 w-[34px]", className)} aria-hidden="true">
+      <path d="M6 8H27" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="6" cy="8" r="4" fill="var(--bar)" stroke="currentColor" strokeWidth="2.5" />
+      <circle cx="26" cy="8" r="6.5" fill="#f2705f" />
+    </svg>
   )
 }
 
-function Brand() {
+export function Brand({ href = "/dashboard" }: { href?: string }) {
   return (
-    <Link href="/dashboard" className="flex items-center gap-2 px-2.5 py-1">
-      <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <Activity className="size-4" />
-      </span>
-      <span className="font-semibold tracking-tight">PipelineRCA</span>
+    <Link href={href} className="flex items-center gap-2.5 rounded-sm text-[17px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">
+      <Logo /> PipelineRCA
     </Link>
   )
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change theme">
+        <Button variant="ghost" size="icon" aria-label="Change theme" className={className}>
           <Sun className="dark:hidden" />
           <Moon className="hidden dark:block" />
         </Button>
@@ -82,9 +69,13 @@ export function ThemeToggle() {
   )
 }
 
+const ON_BAR = "text-bar-foreground hover:bg-white/10 hover:text-bar-foreground aria-expanded:bg-white/10 aria-expanded:text-bar-foreground dark:hover:bg-white/10"
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth()
   const router = useRouter()
+  const path = usePathname()
+  const [open, setOpen] = useState(false)
   const initials = (user?.full_name || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()
 
   const doLogout = async () => {
@@ -93,41 +84,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-sidebar p-3 md:flex">
-        <Brand />
-        <div className="mt-6 flex-1">
-          <NavLinks />
-        </div>
-        <div className="rounded-md border bg-background/60 p-2.5 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1.5 font-medium text-foreground"><Database className="size-3.5" /> Read-only diagnostics</div>
-          <p className="mt-1">The system never modifies pipelines or data.</p>
-        </div>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur">
-          <Sheet>
+    <div className="flex min-h-dvh flex-col">
+      <a href="#main" className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">Skip to content</a>
+      <header className="sticky top-0 z-30 bg-bar text-bar-foreground print:hidden">
+        <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-2 px-4 md:px-6">
+          <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation"><Menu /></Button>
+              <Button variant="ghost" size="icon" className={cn("-ml-2 lg:hidden", ON_BAR)} aria-label="Open navigation"><Menu /></Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-3">
-              <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <Brand />
-              <div className="mt-6"><NavLinks /></div>
+            <SheetContent side="left" className="w-72 p-5">
+              <SheetTitle>Menu</SheetTitle>
+              <nav className="mt-2 flex flex-col" aria-label="Main">
+                {[...NAV, { href: "/settings", label: "Settings" }].map(({ href, label }) => (
+                  <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={isActive(href, path) ? "page" : undefined}
+                    className={cn("rounded-md px-3 py-2.5 text-base hover:bg-muted", isActive(href, path) && "bg-accent font-semibold")}>{label}</Link>
+                ))}
+              </nav>
             </SheetContent>
           </Sheet>
+          <Brand />
+          <nav className="ml-6 hidden h-full items-stretch gap-1 lg:flex" aria-label="Main">
+            {NAV.map(({ href, label }) => (
+              <Link key={href} href={href} aria-current={isActive(href, path) ? "page" : undefined}
+                className={cn("flex items-center border-b-[3px] border-transparent px-3 pt-[3px] text-[15px] text-bar-foreground/80 transition-colors hover:text-bar-foreground focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current",
+                  isActive(href, path) && "border-[#f2705f] font-medium text-bar-foreground")}>{label}</Link>
+            ))}
+          </nav>
           <div className="flex-1" />
-          <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link href="/investigations/new"><PlusCircle /> New investigation</Link>
+          <Button asChild className="bg-bar-foreground text-[#0b3b36] hover:bg-white">
+            <Link href="/investigations/new" aria-label="New investigation"><Plus /> <span className="hidden sm:inline">New investigation</span></Link>
           </Button>
-          <Button asChild size="icon" className="sm:hidden">
-            <Link href="/investigations/new" aria-label="New investigation"><PlusCircle /></Link>
-          </Button>
-          <ThemeToggle />
+          <ThemeToggle className={ON_BAR} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Account menu" className="rounded-full">
-                <Avatar className="size-7"><AvatarFallback className="text-xs">{initials}</AvatarFallback></Avatar>
+              <Button variant="ghost" size="icon" aria-label="Account menu" className={cn("rounded-full", ON_BAR)}>
+                <Avatar className="size-7"><AvatarFallback className="bg-bar-foreground/15 text-xs text-bar-foreground">{initials}</AvatarFallback></Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -142,9 +133,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <DropdownMenuItem onClick={doLogout}><LogOut /> Log out</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 lg:p-8">{children}</main>
-      </div>
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 md:px-6 md:py-8 print:max-w-none print:p-0">{children}</main>
+      <footer className="mx-auto w-full max-w-[1500px] px-4 pb-6 text-[13px] text-muted-foreground md:px-6 print:hidden">Read-only diagnostics: PipelineRCA never changes your pipelines or data.</footer>
     </div>
   )
 }
