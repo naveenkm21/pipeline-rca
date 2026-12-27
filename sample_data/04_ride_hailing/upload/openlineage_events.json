@@ -1,0 +1,512 @@
+[
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-25T02:11:00Z",
+  "run": {
+   "runId": "bd329bf0-8a6c-aa1e-12c9-85fad60964e5",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-24T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.stg_trips"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.trips"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_trips",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 468
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-25T02:12:00Z",
+  "run": {
+   "runId": "9093ee5f-4ac8-1b95-cdf7-5ca89f10c94a",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-24T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.dim_rated_drivers"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.drivers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_rated_drivers",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-25T02:13:00Z",
+  "run": {
+   "runId": "afb036ba-2fd7-25cb-f3ff-afa3a6f56da7",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-24T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.fct_trip_fares"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_trips"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_rated_drivers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_trip_fares",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 417
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-25T02:14:00Z",
+  "run": {
+   "runId": "a7a527bb-eae4-5662-5356-8030172fadfc",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-24T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.agg_daily_fares"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_trip_fares"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_fares",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-25T02:15:00Z",
+  "run": {
+   "runId": "03152d6d-af22-02f2-0c93-379bb5078c15",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-24T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.stg_fuel_prices"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.fuel_prices"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_fuel_prices",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-26T02:11:00Z",
+  "run": {
+   "runId": "7bd5ddd4-4c9b-051a-e8f4-e9410625ec5b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-25T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.stg_trips"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.trips"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_trips",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 458
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-26T02:12:00Z",
+  "run": {
+   "runId": "992f5702-e1fa-e7a3-0975-930ac56d77c1",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-25T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.dim_rated_drivers"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.drivers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_rated_drivers",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-26T02:13:00Z",
+  "run": {
+   "runId": "6a9fd9cf-2bc0-1d23-c9fe-bc0d915a52eb",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-25T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.fct_trip_fares"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_trips"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_rated_drivers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_trip_fares",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 405
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-26T02:14:00Z",
+  "run": {
+   "runId": "1c76ab67-dc01-32c5-6054-cf0149ad35b6",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-25T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.agg_daily_fares"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_trip_fares"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_fares",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-26T02:15:00Z",
+  "run": {
+   "runId": "b51805ca-e623-2ee9-03f4-5fdc6c4bc0c1",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-25T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.stg_fuel_prices"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.fuel_prices"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_fuel_prices",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-27T02:11:00Z",
+  "run": {
+   "runId": "d3d3f620-b6fe-2f29-0867-8d788111f7dd",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-26T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.stg_trips"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.trips"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_trips",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 472
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-27T02:12:00Z",
+  "run": {
+   "runId": "3f431ec8-1da1-f53b-eddf-d56622af5e3e",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-26T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.dim_rated_drivers"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.drivers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_rated_drivers",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-27T02:13:00Z",
+  "run": {
+   "runId": "036b230d-fb97-1740-4b97-1c1c72699191",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-26T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.fct_trip_fares"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_trips"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_rated_drivers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_trip_fares",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 303
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-27T02:14:00Z",
+  "run": {
+   "runId": "341db395-f544-2ea3-4a43-f4e9b2a53660",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-26T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.agg_daily_fares"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_trip_fares"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_fares",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-27T02:15:00Z",
+  "run": {
+   "runId": "e437ca4f-048c-4558-9c1b-9aef00959fb2",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-26T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "ride_hailing",
+   "name": "dbt.stg_fuel_prices"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.fuel_prices"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_fuel_prices",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ }
+]

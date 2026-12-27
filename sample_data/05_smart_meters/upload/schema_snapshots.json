@@ -1,0 +1,120 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_readings",
+   "captured_at": "2026-12-08T01:00:00Z",
+   "columns": [
+    {
+     "name": "reading_id",
+     "type": "varchar"
+    },
+    {
+     "name": "read_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "meter_id",
+     "type": "varchar"
+    },
+    {
+     "name": "energy_used",
+     "type": "double"
+    },
+    {
+     "name": "tariff",
+     "type": "varchar"
+    },
+    {
+     "name": "reading_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_weather",
+   "captured_at": "2026-12-08T01:00:00Z",
+   "columns": [
+    {
+     "name": "observation_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "avg_temperature",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_readings",
+   "captured_at": "2026-12-09T01:00:00Z",
+   "columns": [
+    {
+     "name": "reading_id",
+     "type": "varchar"
+    },
+    {
+     "name": "read_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "meter_id",
+     "type": "varchar"
+    },
+    {
+     "name": "energy_used",
+     "type": "bigint"
+    },
+    {
+     "name": "tariff",
+     "type": "varchar"
+    },
+    {
+     "name": "reading_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_weather",
+   "captured_at": "2026-12-09T01:00:00Z",
+   "columns": [
+    {
+     "name": "observation_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "avg_temperature",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}

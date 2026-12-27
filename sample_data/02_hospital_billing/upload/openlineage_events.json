@@ -1,0 +1,716 @@
+[
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-17T02:11:00Z",
+  "run": {
+   "runId": "a13c8263-663c-b5a7-346d-669c23649530",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-16T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.stg_visits"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.visits"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_visits",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 349
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-17T02:12:00Z",
+  "run": {
+   "runId": "b501f7bd-1bb4-4653-6458-f05c3a5b56e1",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-16T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.dim_departments"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.departments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_departments",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-17T02:13:00Z",
+  "run": {
+   "runId": "3fc7fa19-60ea-0988-3ff0-77af3ce08f11",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-16T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.dim_insurers"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.insurers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_insurers",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-17T02:14:00Z",
+  "run": {
+   "runId": "8ef2fabf-6d2c-c3b7-764c-c4935e479f49",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-16T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.int_visit_charges"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_visits"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_insurers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_visit_charges",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 315
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-17T02:15:00Z",
+  "run": {
+   "runId": "33421bdc-a614-0856-2146-7e095b88e7a5",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-16T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.fct_visit_billing"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_visit_charges"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_departments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_visit_billing",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 315
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-17T02:16:00Z",
+  "run": {
+   "runId": "d799aa4a-2102-dfaa-42ee-50579ce05c29",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-16T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.agg_daily_billing"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_visit_billing"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_billing",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-17T02:17:00Z",
+  "run": {
+   "runId": "d2ac6385-d11c-7180-b847-d54561eccd79",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-16T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.stg_staff_rota"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.staff_rota"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_staff_rota",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-18T02:11:00Z",
+  "run": {
+   "runId": "62fb32b9-8771-9ae2-8921-0c02d6189152",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-17T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.stg_visits"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.visits"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_visits",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 370
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-18T02:12:00Z",
+  "run": {
+   "runId": "695024e6-2b46-bd7b-0bd8-13725ed12620",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-17T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.dim_departments"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.departments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_departments",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-18T02:13:00Z",
+  "run": {
+   "runId": "67c2ca9e-81b0-2b31-8e98-072654f2c3aa",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-17T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.dim_insurers"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.insurers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_insurers",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-18T02:14:00Z",
+  "run": {
+   "runId": "896992b1-0c87-345c-84ea-4efc61c35a1b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-17T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.int_visit_charges"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_visits"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_insurers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_visit_charges",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 345
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-18T02:15:00Z",
+  "run": {
+   "runId": "d72e0ba6-cfe7-a1c0-ce03-1e37ed713473",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-17T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.fct_visit_billing"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_visit_charges"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_departments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_visit_billing",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 345
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-18T02:16:00Z",
+  "run": {
+   "runId": "04d6c1d5-63d6-5786-a7a9-a2a1cf18c7c8",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-17T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.agg_daily_billing"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_visit_billing"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_billing",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-18T02:17:00Z",
+  "run": {
+   "runId": "ec35487c-ce47-73c2-0115-e704f1a1b8dc",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-17T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.stg_staff_rota"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.staff_rota"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_staff_rota",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-19T02:11:00Z",
+  "run": {
+   "runId": "9663f336-328e-d8e5-5ec4-a5fa2ad678d4",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-18T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.stg_visits"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.visits"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_visits",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 210
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-19T02:12:00Z",
+  "run": {
+   "runId": "8b628826-6d18-8605-994c-cd63f016dc8e",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-18T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.dim_departments"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.departments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_departments",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-19T02:13:00Z",
+  "run": {
+   "runId": "96706f1c-7c25-ddc6-f75c-72899c0a04cf",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-18T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.dim_insurers"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.insurers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_insurers",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-19T02:14:00Z",
+  "run": {
+   "runId": "9010bd1e-e023-b1a6-336e-7bc4b9f1ccc4",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-18T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.int_visit_charges"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_visits"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_insurers"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_visit_charges",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 189
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-19T02:15:00Z",
+  "run": {
+   "runId": "e3043830-e7ca-bb9c-ca83-3c43aa529bec",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-18T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.fct_visit_billing"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.int_visit_charges"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_departments"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_visit_billing",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 189
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-19T02:16:00Z",
+  "run": {
+   "runId": "0419444f-1bb4-3174-1b66-becc8cc0fe1b",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-18T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.agg_daily_billing"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_visit_billing"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_billing",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-11-19T02:17:00Z",
+  "run": {
+   "runId": "226461c4-a298-7540-8c7b-f573fff70ae0",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-11-18T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "hospital_billing",
+   "name": "dbt.stg_staff_rota"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.staff_rota"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_staff_rota",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ }
+]

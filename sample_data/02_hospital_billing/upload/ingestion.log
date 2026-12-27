@@ -1,0 +1,25 @@
+2026-11-17 01:00:01 INFO  ingest job started for raw.visits partition_date=2026-11-16
+2026-11-17 01:01:10 INFO  loaded partition 1/5 into raw.visits
+2026-11-17 01:02:10 INFO  loaded partition 2/5 into raw.visits
+2026-11-17 01:03:10 INFO  loaded partition 3/5 into raw.visits
+2026-11-17 01:04:10 INFO  loaded partition 4/5 into raw.visits
+2026-11-17 01:05:10 INFO  loaded partition 5/5 into raw.visits
+2026-11-17 01:06:30 INFO  ingest job finished for raw.visits rows=349
+2026-11-17 01:07:00 WARN  slow response from the API behind raw.staff_rota (latency=7.9s)
+2026-11-18 01:00:01 INFO  ingest job started for raw.visits partition_date=2026-11-17
+2026-11-18 01:01:10 INFO  loaded partition 1/5 into raw.visits
+2026-11-18 01:02:10 INFO  loaded partition 2/5 into raw.visits
+2026-11-18 01:03:10 INFO  loaded partition 3/5 into raw.visits
+2026-11-18 01:04:10 INFO  loaded partition 4/5 into raw.visits
+2026-11-18 01:05:10 INFO  loaded partition 5/5 into raw.visits
+2026-11-18 01:06:30 INFO  ingest job finished for raw.visits rows=370
+2026-11-18 01:07:00 WARN  slow response from the API behind raw.staff_rota (latency=7.9s)
+2026-11-19 01:00:01 INFO  ingest job started for raw.visits partition_date=2026-11-18
+2026-11-19 01:01:10 INFO  loaded partition 1/5 into raw.visits
+2026-11-19 01:02:12 ERROR partition 2/5 skipped: upstream object not available after 3 retries
+2026-11-19 01:03:10 INFO  loaded partition 3/5 into raw.visits
+2026-11-19 01:04:12 ERROR partition 4/5 skipped: upstream object not available after 3 retries
+2026-11-19 01:05:10 INFO  loaded partition 5/5 into raw.visits
+2026-11-19 01:06:00 WARN  continuing with partial load (3/5 partitions) for raw.visits
+2026-11-19 01:06:30 INFO  ingest job finished for raw.visits rows=210
+2026-11-19 01:07:00 WARN  slow response from the API behind raw.staff_rota (latency=7.9s)

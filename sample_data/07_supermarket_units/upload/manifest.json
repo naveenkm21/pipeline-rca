@@ -1,0 +1,306 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "supermarket_units",
+  "generated_at": "2026-12-16T02:00:00Z"
+ },
+ "nodes": {
+  "model.supermarket_units.stg_basket_lines": {
+   "unique_id": "model.supermarket_units.stg_basket_lines",
+   "resource_type": "model",
+   "name": "stg_basket_lines",
+   "alias": "stg_basket_lines",
+   "original_file_path": "models/staging/stg_basket_lines.sql",
+   "raw_code": "select\n    line_id,\n    product_id,\n    cast(scanned_at as date) as event_date,\n    quantity,\n    store_code,\n    lower(trim(line_status)) as line_status\nfrom {{ source('raw', 'basket_lines') }}\nqualify row_number() over (partition by line_id order by _loaded_at desc) = 1\n",
+   "description": "Cleaned Basket Lines model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Basket Lines",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.supermarket_units.raw.basket_lines"
+    ]
+   }
+  },
+  "model.supermarket_units.dim_products": {
+   "unique_id": "model.supermarket_units.dim_products",
+   "resource_type": "model",
+   "name": "dim_products",
+   "alias": "dim_products",
+   "original_file_path": "models/staging/dim_products.sql",
+   "raw_code": "select\n    product_id,\n    category\nfrom {{ source('raw', 'products') }}\n",
+   "description": "Product Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Product Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.supermarket_units.raw.products"
+    ]
+   }
+  },
+  "model.supermarket_units.fct_sold_lines": {
+   "unique_id": "model.supermarket_units.fct_sold_lines",
+   "resource_type": "model",
+   "name": "fct_sold_lines",
+   "alias": "fct_sold_lines",
+   "original_file_path": "models/marts/fct_sold_lines.sql",
+   "raw_code": "select\n    b.line_id,\n    b.event_date,\n    b.store_code,\n    p.category,\n    b.quantity\nfrom {{ ref('stg_basket_lines') }} as b\nleft join {{ ref('dim_products') }} as p\n    on b.product_id = p.product_id\nwhere b.line_status = 'sold'\n",
+   "description": "Sold Lines model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Sold Lines",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.supermarket_units.stg_basket_lines",
+     "model.supermarket_units.dim_products"
+    ]
+   }
+  },
+  "model.supermarket_units.agg_daily_units": {
+   "unique_id": "model.supermarket_units.agg_daily_units",
+   "resource_type": "model",
+   "name": "agg_daily_units",
+   "alias": "agg_daily_units",
+   "original_file_path": "models/marts/agg_daily_units.sql",
+   "raw_code": "select\n    event_date,\n    count(quantity) as units_sold,\n    count(distinct store_code) as store_count\nfrom {{ ref('fct_sold_lines') }}\ngroup by event_date\n",
+   "description": "Daily Units model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Units",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Units Sold",
+      "column": "units_sold",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "units sold",
+       "items sold",
+       "unit sales"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.supermarket_units.fct_sold_lines"
+    ]
+   }
+  },
+  "model.supermarket_units.stg_supplier_deliveries": {
+   "unique_id": "model.supermarket_units.stg_supplier_deliveries",
+   "resource_type": "model",
+   "name": "stg_supplier_deliveries",
+   "alias": "stg_supplier_deliveries",
+   "original_file_path": "models/staging/stg_supplier_deliveries.sql",
+   "raw_code": "select\n    delivery_id,\n    event_date,\n    round(pallets, 0) as pallets\nfrom {{ source('raw', 'supplier_deliveries') }}\n",
+   "description": "Cleaned Supplier Deliveries model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Supplier Deliveries",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.supermarket_units.raw.supplier_deliveries"
+    ]
+   }
+  },
+  "test.supermarket_units.unique_stg_basket_lines_line_id": {
+   "resource_type": "test",
+   "name": "unique_stg_basket_lines_line_id",
+   "depends_on": {
+    "nodes": [
+     "model.supermarket_units.stg_basket_lines"
+    ]
+   }
+  },
+  "test.supermarket_units.not_null_stg_basket_lines_quantity": {
+   "resource_type": "test",
+   "name": "not_null_stg_basket_lines_quantity",
+   "depends_on": {
+    "nodes": [
+     "model.supermarket_units.stg_basket_lines"
+    ]
+   }
+  },
+  "test.supermarket_units.accepted_range_stg_basket_lines_quantity": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_basket_lines_quantity",
+   "depends_on": {
+    "nodes": [
+     "model.supermarket_units.stg_basket_lines"
+    ]
+   }
+  },
+  "test.supermarket_units.expect_row_count_raw_basket_lines": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_basket_lines",
+   "depends_on": {
+    "nodes": [
+     "source.supermarket_units.raw.basket_lines"
+    ]
+   }
+  },
+  "test.supermarket_units.not_null_stg_supplier_deliveries_delivery_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_supplier_deliveries_delivery_id",
+   "depends_on": {
+    "nodes": [
+     "model.supermarket_units.stg_supplier_deliveries"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.supermarket_units.raw.basket_lines": {
+   "unique_id": "source.supermarket_units.raw.basket_lines",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "basket_lines",
+   "description": "Raw basket lines loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Basket Lines",
+    "asset_type": "source",
+    "unique_key": "line_id",
+    "date_column": "scanned_at"
+   },
+   "columns": {
+    "line_id": {
+     "name": "line_id",
+     "data_type": "varchar"
+    },
+    "scanned_at": {
+     "name": "scanned_at",
+     "data_type": "timestamp"
+    },
+    "product_id": {
+     "name": "product_id",
+     "data_type": "varchar"
+    },
+    "quantity": {
+     "name": "quantity",
+     "data_type": "bigint"
+    },
+    "store_code": {
+     "name": "store_code",
+     "data_type": "varchar"
+    },
+    "line_status": {
+     "name": "line_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.supermarket_units.raw.products": {
+   "unique_id": "source.supermarket_units.raw.products",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "products",
+   "description": "Raw products loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Products",
+    "asset_type": "source",
+    "unique_key": "product_id",
+    "date_column": null
+   },
+   "columns": {
+    "product_id": {
+     "name": "product_id",
+     "data_type": "varchar"
+    },
+    "category": {
+     "name": "category",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.supermarket_units.raw.supplier_deliveries": {
+   "unique_id": "source.supermarket_units.raw.supplier_deliveries",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "supplier_deliveries",
+   "description": "Raw supplier deliveries loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Supplier Deliveries",
+    "asset_type": "source",
+    "unique_key": "delivery_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "delivery_id": {
+     "name": "delivery_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "pallets": {
+     "name": "pallets",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.supermarket_units.store_dashboard": {
+   "name": "store_dashboard",
+   "label": "Store Dashboard",
+   "type": "dashboard",
+   "description": "Daily units sold",
+   "url": "https://bi.example.com/dashboards/store_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Units Sold",
+      "column": "units_sold",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "units sold",
+       "items sold",
+       "unit sales"
+      ],
+      "asset": "agg_daily_units"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.supermarket_units.agg_daily_units"
+    ]
+   }
+  }
+ }
+}

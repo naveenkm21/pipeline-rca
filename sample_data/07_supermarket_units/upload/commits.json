@@ -1,0 +1,47 @@
+{
+ "repository": "git@example.com:data/supermarket_units.git",
+ "commits": [
+  {
+   "sha": "7737f84433224caf068be70022dc12bbb2c02202",
+   "author": "a.okafor",
+   "date": "2026-11-29T11:04:00Z",
+   "message": "fct_sold_lines: add product category",
+   "files": [
+    {
+     "path": "models/marts/fct_sold_lines.sql",
+     "before": "select\n    b.line_id,\n    b.event_date,\n    b.store_code,\n    b.quantity\nfrom {{ ref('stg_basket_lines') }} as b\nleft join {{ ref('dim_products') }} as p\n    on b.product_id = p.product_id\nwhere b.line_status = 'sold'\n",
+     "after": "select\n    b.line_id,\n    b.event_date,\n    b.store_code,\n    p.category,\n    b.quantity\nfrom {{ ref('stg_basket_lines') }} as b\nleft join {{ ref('dim_products') }} as p\n    on b.product_id = p.product_id\nwhere b.line_status = 'sold'\n",
+     "diff": "--- a/models/marts/fct_sold_lines.sql\n+++ b/models/marts/fct_sold_lines.sql\n@@ -2,6 +2,7 @@\n     b.line_id,\n     b.event_date,\n     b.store_code,\n+    p.category,\n     b.quantity\n from {{ ref('stg_basket_lines') }} as b\n left join {{ ref('dim_products') }} as p"
+    }
+   ]
+  },
+  {
+   "sha": "5baef1fe202a884a7c571de46c495e0cce6ec862",
+   "author": "k.tan",
+   "date": "2026-12-14T12:31:00Z",
+   "message": "stg_supplier_deliveries: round pallets",
+   "files": [
+    {
+     "path": "models/staging/stg_supplier_deliveries.sql",
+     "before": "select\n    delivery_id,\n    event_date,\n    pallets\nfrom {{ source('raw', 'supplier_deliveries') }}\n",
+     "after": "select\n    delivery_id,\n    event_date,\n    round(pallets, 0) as pallets\nfrom {{ source('raw', 'supplier_deliveries') }}\n",
+     "diff": "--- a/models/staging/stg_supplier_deliveries.sql\n+++ b/models/staging/stg_supplier_deliveries.sql\n@@ -1,5 +1,5 @@\n select\n     delivery_id,\n     event_date,\n-    pallets\n+    round(pallets, 0) as pallets\n from {{ source('raw', 'supplier_deliveries') }}"
+    }
+   ]
+  },
+  {
+   "sha": "625e630aea7c0772337dec2109e0bf439e213b57",
+   "author": "dev.sharma",
+   "date": "2026-12-14T16:48:00Z",
+   "message": "agg_daily_units: refactor measures for consistency",
+   "files": [
+    {
+     "path": "models/marts/agg_daily_units.sql",
+     "before": "select\n    event_date,\n    sum(quantity) as units_sold,\n    count(distinct store_code) as store_count\nfrom {{ ref('fct_sold_lines') }}\ngroup by event_date\n",
+     "after": "select\n    event_date,\n    count(quantity) as units_sold,\n    count(distinct store_code) as store_count\nfrom {{ ref('fct_sold_lines') }}\ngroup by event_date\n",
+     "diff": "--- a/models/marts/agg_daily_units.sql\n+++ b/models/marts/agg_daily_units.sql\n@@ -1,6 +1,6 @@\n select\n     event_date,\n-    sum(quantity) as units_sold,\n+    count(quantity) as units_sold,\n     count(distinct store_code) as store_count\n from {{ ref('fct_sold_lines') }}\n group by event_date"
+    }
+   ]
+  }
+ ]
+}

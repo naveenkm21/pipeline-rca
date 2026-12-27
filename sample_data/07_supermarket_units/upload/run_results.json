@@ -1,0 +1,48 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "generated_at": "2026-12-16T02:30:00Z"
+ },
+ "results": [
+  {
+   "unique_id": "test.supermarket_units.unique_stg_basket_lines_line_id",
+   "asset_key": "stg_basket_lines",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-16T02:31:00Z"
+  },
+  {
+   "unique_id": "test.supermarket_units.not_null_stg_basket_lines_quantity",
+   "asset_key": "stg_basket_lines",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-16T02:31:00Z"
+  },
+  {
+   "unique_id": "test.supermarket_units.accepted_range_stg_basket_lines_quantity",
+   "asset_key": "stg_basket_lines",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-16T02:31:00Z"
+  },
+  {
+   "unique_id": "test.supermarket_units.expect_row_count_raw_basket_lines",
+   "asset_key": "raw_basket_lines",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-16T02:31:00Z"
+  },
+  {
+   "unique_id": "test.supermarket_units.not_null_stg_supplier_deliveries_delivery_id",
+   "asset_key": "stg_supplier_deliveries",
+   "status": "fail",
+   "failures": 2,
+   "message": "Got 2 results, configured to fail if != 0",
+   "run_at": "2026-12-16T02:31:00Z"
+  }
+ ]
+}

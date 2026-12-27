@@ -1,0 +1,120 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_enrolments",
+   "captured_at": "2026-12-21T01:00:00Z",
+   "columns": [
+    {
+     "name": "enrolment_id",
+     "type": "varchar"
+    },
+    {
+     "name": "enrolled_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "course_id",
+     "type": "varchar"
+    },
+    {
+     "name": "price_paid",
+     "type": "double"
+    },
+    {
+     "name": "plan",
+     "type": "varchar"
+    },
+    {
+     "name": "enrolment_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_support_tickets",
+   "captured_at": "2026-12-21T01:00:00Z",
+   "columns": [
+    {
+     "name": "ticket_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "ticket_count",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_enrolments",
+   "captured_at": "2026-12-22T01:00:00Z",
+   "columns": [
+    {
+     "name": "enrolment_id",
+     "type": "varchar"
+    },
+    {
+     "name": "enrolled_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "course_id",
+     "type": "varchar"
+    },
+    {
+     "name": "price_paid",
+     "type": "double"
+    },
+    {
+     "name": "plan",
+     "type": "varchar"
+    },
+    {
+     "name": "enrolment_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_support_tickets",
+   "captured_at": "2026-12-22T01:00:00Z",
+   "columns": [
+    {
+     "name": "ticket_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "ticket_count",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}
