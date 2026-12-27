@@ -77,7 +77,7 @@ function Explorer() {
   const graph = p?.graph
   return (
     <>
-      <PageHeader title="Pipeline explorer" description="Inspect lineage, assets, code and recent changes. Upload artefacts to register or update a pipeline."
+      <PageHeader title="Pipelines" description="Inspect lineage, assets, code and recent changes. Upload artefacts to register or update a pipeline."
         actions={<>
           <SampleDialog onDone={(id) => refreshAll(id)} />
           <CreateDialog onDone={(id) => refreshAll(id)} />
@@ -106,26 +106,21 @@ function Explorer() {
           {detail.error && <ErrorState error={detail.error} onRetry={detail.reload} />}
           {p && (
             <>
-              <div className="flex flex-wrap gap-2 text-xs">
-                {p.is_demo && <Badge variant="secondary"><FlaskConical /> synthetic sample</Badge>}
-                <Badge variant="outline">{p.assets} assets</Badge>
-                <Badge variant="outline">{p.edges} dependencies</Badge>
-                <Badge variant="outline">{p.counts.commits} commits</Badge>
-                <Badge variant="outline">{p.counts.dq_results} test results</Badge>
-                <Badge variant="outline">{p.counts.runs} run events</Badge>
-                <Badge variant="outline">{p.has_warehouse ? "queryable data" : "no queryable data"}</Badge>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
+                {[`${p.assets} assets`, `${p.edges} dependencies`, `${p.counts.commits} commits`, `${p.counts.dq_results} test results`, `${p.counts.runs} run events`, p.has_warehouse ? "queryable data" : "no queryable data"].join(" · ")}
+                {p.is_demo && <Badge variant="secondary">synthetic sample</Badge>}
                 {graph && !graph.is_dag && <Badge variant="destructive">graph contains a cycle</Badge>}
-              </div>
-              {p.description && <p className="text-sm text-muted-foreground">{p.description}</p>}
+              </p>
+              {p.description && <p className="max-w-[90ch] text-[15px] text-muted-foreground">{p.description}</p>}
               {graph && graph.nodes.length === 0 ? (
                 <EmptyState icon={Upload} title="No lineage yet" description="Upload a dbt manifest.json, OpenLineage events, a lineage.json or SQL models to build the dependency graph." />
               ) : graph && (
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+                <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
                   <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <GraphLegend />
                       <Select value={focus} onValueChange={(v) => setFocus(v as typeof focus)}>
-                        <SelectTrigger size="sm" className="w-48" aria-label="Highlight on selection"><SelectValue /></SelectTrigger>
+                        <SelectTrigger size="sm" className="w-64" aria-label="Highlight on selection"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="both">Highlight up- and downstream</SelectItem>
                           <SelectItem value="upstream">Highlight upstream only</SelectItem>
@@ -134,7 +129,7 @@ function Explorer() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <PipelineGraph graph={graph} selected={selected} onSelect={setSelected} focus={focus} height={520} />
+                    <PipelineGraph graph={graph} selected={selected} onSelect={setSelected} focus={focus} height={460} />
                     {graph.discrepancies && graph.discrepancies.length > 0 && (
                       <Alert>
                         <AlertTriangle />
@@ -194,13 +189,13 @@ function AssetPanel({ selected, asset, onSelect, onClose }: {
               <p className="text-xs text-muted-foreground">{a.all_upstream.length} assets upstream in total, {a.all_downstream.length} downstream.</p>
               {a.metrics.length > 0 && (
                 <div>
-                  <h4 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Metrics</h4>
+                  <h4 className="mb-1 text-sm font-semibold">Metrics</h4>
                   <ul className="space-y-0.5">{a.metrics.map((m) => <li key={m.name}><span className="font-mono">{m.name}</span>{m.description && <span className="text-muted-foreground"> · {m.description}</span>}</li>)}</ul>
                 </div>
               )}
               {a.columns.length > 0 && (
                 <div>
-                  <h4 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Columns ({a.columns.length})</h4>
+                  <h4 className="mb-1 text-sm font-semibold">Columns ({a.columns.length})</h4>
                   <ul className="max-h-48 overflow-y-auto rounded border text-xs">
                     {a.columns.map((c) => <li key={c.name} className="flex justify-between border-b px-2 py-1 last:border-0"><span className="font-mono">{c.name}</span><span className="text-muted-foreground">{c.type ?? ""}</span></li>)}
                   </ul>
@@ -211,7 +206,7 @@ function AssetPanel({ selected, asset, onSelect, onClose }: {
             <TabsContent value="sql" className="mt-3">{a.sql && <Code className="max-h-[420px]">{a.sql}</Code>}</TabsContent>
             <TabsContent value="changes" className="mt-3 space-y-4 text-sm">
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Commits touching this asset</h4>
+                <h4 className="mb-1 text-sm font-semibold">Commits touching this asset</h4>
                 {a.commits.length === 0 ? <p className="text-muted-foreground">None recorded.</p> : (
                   <ul className="space-y-2">{a.commits.map((c) => (
                     <li key={c.sha} className="flex gap-2"><GitCommit className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -220,7 +215,7 @@ function AssetPanel({ selected, asset, onSelect, onClose }: {
                 )}
               </div>
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Data-quality tests</h4>
+                <h4 className="mb-1 text-sm font-semibold">Data-quality tests</h4>
                 {a.dq_results.length === 0 ? <p className="text-muted-foreground">No test results uploaded.</p> : (
                   <ul className="space-y-1">{a.dq_results.map((t, i) => (
                     <li key={i} className="flex items-start justify-between gap-2"><span className="break-all font-mono text-xs">{t.test}</span>
@@ -239,7 +234,7 @@ function AssetPanel({ selected, asset, onSelect, onClose }: {
 function DepList({ label, keys, onSelect }: { label: string; keys: string[]; onSelect: (k: string) => void }) {
   return (
     <div>
-      <h4 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{label}</h4>
+      <h4 className="mb-1 text-sm font-semibold">{label}</h4>
       {keys.length === 0 ? <p className="text-muted-foreground">None</p> : (
         <div className="flex flex-wrap gap-1">{keys.map((k) => <Button key={k} size="sm" variant="outline" className="h-6 font-mono text-xs" onClick={() => onSelect(k)}>{k}</Button>)}</div>
       )}

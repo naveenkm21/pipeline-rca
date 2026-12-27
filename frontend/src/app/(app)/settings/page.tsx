@@ -70,7 +70,7 @@ function Profile() {
   }
   return (
     <Card>
-      <CardHeader><CardTitle className="text-base">Profile</CardTitle><CardDescription>Signed in as {user?.email}</CardDescription></CardHeader>
+      <CardHeader><CardTitle className="text-lg">Profile</CardTitle><CardDescription>Signed in as {user?.email}</CardDescription></CardHeader>
       <CardContent>
         <form onSubmit={save} className="space-y-3">
           <div className="space-y-1.5"><Label htmlFor="fn">Full name</Label><Input id="fn" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /></div>
@@ -102,7 +102,7 @@ function Password() {
   }
   return (
     <Card>
-      <CardHeader><CardTitle className="text-base">Password</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="text-lg">Password</CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={save} className="space-y-3">
           <div className="space-y-1.5"><Label htmlFor="cur">Current password</Label><Input id="cur" type={show ? "text" : "password"} autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></div>
@@ -167,9 +167,9 @@ function LLM({ s, onSaved }: { s: Settings; onSaved: (s: Settings) => void }) {
   const dirty = provider !== s.llm.provider || model !== s.llm.model || url !== s.llm.base_url
 
   return (
-    <Card className="lg:row-span-2">
+    <Card>
       <CardHeader>
-        <CardTitle className="text-base">AI model</CardTitle>
+        <CardTitle className="text-lg">AI model</CardTitle>
         <CardDescription>
           The agents are rule-based and work without any LLM. If one is configured, it is used only to enrich incident interpretation, add candidate hypotheses and write a narrative. Its output is validated, and it never writes the SQL that is run.
         </CardDescription>
@@ -214,7 +214,7 @@ function LLM({ s, onSaved }: { s: Settings; onSaved: (s: Settings) => void }) {
         {dirty && <p className="text-xs text-muted-foreground">Save before testing.</p>}
         {health && (
           <div className={`flex items-start gap-2 rounded-md border p-2 text-sm ${health.ok ? "border-emerald-500/40" : "border-red-500/40"}`}>
-            {health.ok ? <CheckCircle2 className="mt-0.5 size-4 text-emerald-600" /> : <XCircle className="mt-0.5 size-4 text-red-600" />}
+            {health.ok ? <CheckCircle2 className="mt-0.5 size-4 text-emerald-600" /> : <XCircle className="mt-0.5 size-4 text-fault" />}
             <div className="min-w-0">
               <p>{health.ok ? "Connection OK" : "Connection failed"}</p>
               {health.detail && <p className="text-xs break-words text-muted-foreground">{health.detail}</p>}
@@ -245,7 +245,7 @@ function Preferences({ s, onSaved }: { s: Settings; onSaved: (s: Settings) => vo
   }
   return (
     <Card>
-      <CardHeader><CardTitle className="text-base">Investigation preferences</CardTitle><CardDescription>Defaults for new investigations</CardDescription></CardHeader>
+      <CardHeader><CardTitle className="text-lg">Investigation preferences</CardTitle><CardDescription>Defaults for new investigations</CardDescription></CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="dm">Default mode</Label>
@@ -272,7 +272,7 @@ function Appearance() {
   const { theme, setTheme } = useTheme()
   return (
     <Card>
-      <CardHeader><CardTitle className="text-base">Appearance</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="text-lg">Appearance</CardTitle></CardHeader>
       <CardContent>
         <Label htmlFor="theme" className="mb-1.5 block">Theme</Label>
         <Select value={theme ?? "system"} onValueChange={setTheme}>
@@ -304,16 +304,16 @@ function System({ s, onChanged }: { s: Settings; onChanged: () => void }) {
   }
   return (
     <Card className="lg:col-span-2">
-      <CardHeader><CardTitle className="text-base">System</CardTitle><CardDescription>Read-only information about this deployment</CardDescription></CardHeader>
+      <CardHeader><CardTitle className="text-lg">System</CardTitle><CardDescription>Read-only information about this deployment</CardDescription></CardHeader>
       <CardContent>
         <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <KeyValue label="API">
-            <span className="flex items-center gap-1.5">{apiOk === null ? <Loader2 className="size-3.5 animate-spin" /> : apiOk ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <XCircle className="size-3.5 text-red-600" />}<span className="font-mono text-xs">{API_URL}</span></span>
+            <span className="flex items-center gap-1.5">{apiOk === null ? <Loader2 className="size-3.5 animate-spin" /> : apiOk ? <CheckCircle2 className="size-3.5 text-emerald-600" /> : <XCircle className="size-3.5 text-fault" />}<span className="font-mono text-xs">{API_URL}</span></span>
           </KeyValue>
           <KeyValue label="Application database">{s.database.dialect} · <span className="font-mono text-xs">{s.database.location}</span></KeyValue>
           <KeyValue label="Embeddings" className="sm:col-span-1">
             <span className="block truncate">{s.embeddings.active ?? "not loaded yet"}</span>
-            {s.embeddings.load_error && <span className="block text-xs whitespace-normal text-amber-700 dark:text-amber-300">Fallback in use: {s.embeddings.load_error}</span>}
+            {s.embeddings.load_error && <span className="block text-xs whitespace-normal text-warn">Fallback in use: {s.embeddings.load_error}</span>}
             <Button size="sm" variant="outline" className="mt-1" onClick={warm} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Zap />} Load model</Button>
           </KeyValue>
           <KeyValue label="Diagnostic SQL engine" className="lg:col-span-2"><span className="whitespace-normal">{s.diagnostic_sql.engine}</span></KeyValue>
@@ -331,7 +331,7 @@ function Audit() {
   return (
     <Card className="lg:col-span-2">
       <CardHeader className="flex flex-row items-center justify-between">
-        <div><CardTitle className="text-base">Audit log</CardTitle><CardDescription>Your 50 most recent recorded actions, including every diagnostic query run on your behalf</CardDescription></div>
+        <div><CardTitle className="text-lg">Audit log</CardTitle><CardDescription>Your 50 most recent recorded actions, including every diagnostic query run on your behalf</CardDescription></div>
         <Button variant="ghost" size="sm" onClick={reload}><RotateCcw /> Refresh</Button>
       </CardHeader>
       <CardContent className="max-h-96 overflow-auto">

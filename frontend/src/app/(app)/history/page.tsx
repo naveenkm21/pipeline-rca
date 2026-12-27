@@ -5,7 +5,6 @@ import { useMemo, useState } from "react"
 import { GitCompare, History, Search, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -56,18 +55,17 @@ export default function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="Investigation history" description="Open, compare, export or delete past investigations."
+      <PageHeader title="Investigations" description="Open, compare, export or delete past investigations."
         actions={<>
           <Button variant="outline" disabled={selected.length !== 2} onClick={() => setComparing(true)}><GitCompare /> Compare {selected.length}/2</Button>
         </>} />
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading && !data && <LoadingBlock rows={5} />}
       {data && (
-        <Card>
-          <CardContent className="space-y-4">
+        <div className="space-y-4">
             <div className="flex flex-wrap items-end gap-2">
               <div className="relative min-w-48 flex-1">
-                <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+                <Search className="absolute top-1/2 left-2.5 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input placeholder="Search title or metric" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" aria-label="Search" />
               </div>
               <Select value={status} onValueChange={setStatus}>
@@ -101,7 +99,7 @@ export default function HistoryPage() {
             ) : rows.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">No investigations match the filters.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -147,8 +145,7 @@ export default function HistoryPage() {
               </div>
             )}
             {data.length > 0 && <p className="text-xs text-muted-foreground">{rows.length} of {data.length} shown. Tick two rows to compare them.</p>}
-          </CardContent>
-        </Card>
+        </div>
       )}
       {comparing && selected.length === 2 && <CompareDialog ids={selected as [string, string]} onClose={() => setComparing(false)} />}
     </>

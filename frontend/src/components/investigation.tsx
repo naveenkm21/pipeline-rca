@@ -7,7 +7,7 @@ import {
   ShieldAlert, Sparkles, Table2, Workflow,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Code, ScoreBar, StatusBadge, StatusIcon } from "@/components/common"
 import { Tooltip as UITooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { categoryLabel, fmtDate, num, parseTs } from "@/lib/format"
@@ -25,7 +25,7 @@ export function AgentPanel({ agents }: { agents: Agent[] }) {
         const last = a.progress_log[a.progress_log.length - 1]
         const dur = a.started_at && a.completed_at ? parseTs(a.completed_at).getTime() - parseTs(a.started_at).getTime() : null
         return (
-          <li key={a.agent_name} className={cn("rounded-lg border bg-card", a.status === "running" && "border-blue-500/40 shadow-sm")}>
+          <li key={a.agent_name} className={cn("rounded-lg border bg-card", a.status === "running" && "border-primary")}>
             <button type="button" onClick={() => setOpen(isOpen ? "__none__" : a.agent_name)} aria-expanded={isOpen}
               className="flex w-full items-start gap-3 p-3 text-left">
               <StatusIcon status={a.status} className="mt-0.5" />
@@ -39,7 +39,7 @@ export function AgentPanel({ agents }: { agents: Agent[] }) {
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">{a.task}</p>
                 {!isOpen && last && a.status !== "pending" && <p className="mt-1 truncate text-xs text-foreground/80">{last.message}</p>}
-                {a.error && <p className="mt-1 text-xs text-red-600">{a.error}</p>}
+                {a.error && <p className="mt-1 text-xs text-fault">{a.error}</p>}
               </div>
               {isOpen ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronRight className="size-4 text-muted-foreground" />}
             </button>
@@ -47,7 +47,7 @@ export function AgentPanel({ agents }: { agents: Agent[] }) {
               <div className="border-t px-3 py-2">
                 <ul className="max-h-56 space-y-1 overflow-y-auto font-mono text-[11px] leading-relaxed">
                   {a.progress_log.map((l, j) => (
-                    <li key={j} className={cn("flex gap-2", l.type === "error" && "text-red-600")}>
+                    <li key={j} className={cn("flex gap-2", l.type === "error" && "text-fault")}>
                       <span className="shrink-0 text-muted-foreground">{parseTs(l.t).toLocaleTimeString()}</span>
                       <span className="break-words">{l.message}</span>
                     </li>
@@ -70,17 +70,13 @@ const KIND_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
 }
 
 export function EvidenceItem({ e, negative = false }: { e: EvidenceRef; negative?: boolean }) {
-  const Icon = KIND_ICON[e.kind] ?? FileText
   const where = e.source?.document || e.source?.ref || ""
   return (
     <li className="flex items-start gap-2 text-sm">
-      {negative ? <CircleMinus className="mt-0.5 size-4 shrink-0 text-red-500" /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />}
+      {negative ? <CircleMinus className="mt-0.5 size-4 shrink-0 text-fault" /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />}
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Icon className="size-3.5 text-muted-foreground" />
-          <span className="break-words">{e.title}</span>
-        </div>
-        <div className="text-xs text-muted-foreground">
+        <span className="break-words">{e.title}</span>
+        <div className="text-[13px] break-words text-muted-foreground">
           {e.reason} · weight {negative ? "−" : "+"}{e.weight}
           {where && <> · <span className="font-mono">{String(where).slice(0, 60)}</span></>}
           {e.source?.start_line ? ` (lines ${e.source.start_line}–${e.source.end_line})` : ""}
@@ -97,7 +93,7 @@ export function HypothesisCard({ h, queries = [], defaultOpen = false }: { h: Hy
   const summary = h.validation?.summary ?? h.validation_summary
   const vstatus = h.validation?.status
   return (
-    <Card className={cn("gap-0 py-0", h.status === "supported" && "border-emerald-500/40", h.status === "rejected" && "opacity-80")}>
+    <Card className={cn("gap-0 py-0", h.status === "supported" && "border-primary/50")}>
       <button type="button" className="flex w-full items-start gap-3 p-4 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{h.rank}</span>
         <div className="min-w-0 flex-1">
@@ -123,30 +119,30 @@ export function HypothesisCard({ h, queries = [], defaultOpen = false }: { h: Hy
           {vstatus && <p className="text-xs text-muted-foreground">Validation: <StatusBadge status={vstatus === "confirmed" ? "accepted" : vstatus === "refuted" ? "rejected" : "pending"} className="ml-1" /> <span className="ml-1">{vstatus.replace("_", " ")}</span></p>}
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Supporting evidence ({h.supporting.length})</h4>
+              <h4 className="mb-2 text-sm font-semibold">Supporting evidence ({h.supporting.length})</h4>
               {h.supporting.length ? <ul className="space-y-2">{h.supporting.map((e, i) => <EvidenceItem key={i} e={e} />)}</ul>
                 : <p className="text-sm text-muted-foreground">None.</p>}
             </div>
             <div>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contradicting evidence ({h.contradicting.length})</h4>
+              <h4 className="mb-2 text-sm font-semibold">Contradicting evidence ({h.contradicting.length})</h4>
               {h.contradicting.length ? <ul className="space-y-2">{h.contradicting.map((e, i) => <EvidenceItem key={i} e={e} negative />)}</ul>
                 : <p className="text-sm text-muted-foreground">None found.</p>}
             </div>
           </div>
           <div>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Score breakdown</h4>
+            <h4 className="mb-2 text-sm font-semibold">Score breakdown</h4>
             <ul className="grid gap-1 text-xs sm:grid-cols-2">
               {h.score_breakdown.map((b, i) => (
                 <li key={i} className="flex justify-between gap-3 rounded bg-muted/50 px-2 py-1">
                   <span className="truncate">{b.label}</span>
-                  <span className={cn("tabular-nums font-medium", b.weight >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-600")}>{b.weight > 0 ? "+" : ""}{b.weight}</span>
+                  <span className={cn("tabular-nums font-medium", b.weight >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-fault")}>{b.weight > 0 ? "+" : ""}{b.weight}</span>
                 </li>
               ))}
             </ul>
           </div>
           {queries.length > 0 && (
             <div>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Validation queries</h4>
+              <h4 className="mb-2 text-sm font-semibold">Validation queries</h4>
               <div className="space-y-3">{queries.map((q) => <QueryCard key={q.id} q={q} compact />)}</div>
             </div>
           )}
@@ -184,7 +180,7 @@ export function QueryCard({ q, compact = false }: { q: DiagnosticQuery; compact?
   return (
     <div className="rounded-lg border bg-card">
       <button type="button" className="flex w-full items-start gap-2 p-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {q.validation_status === "accepted" ? <Database className="mt-0.5 size-4 text-primary" /> : <ShieldAlert className="mt-0.5 size-4 text-red-600" />}
+        {q.validation_status === "accepted" ? <Database className="mt-0.5 size-4 text-primary" /> : <ShieldAlert className="mt-0.5 size-4 text-fault" />}
         <div className="min-w-0 flex-1">
           <div className="text-sm">{q.purpose}</div>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
@@ -192,8 +188,8 @@ export function QueryCard({ q, compact = false }: { q: DiagnosticQuery; compact?
             <span>{q.agent.replace(/_/g, " ")}</span>
             {q.result && <span>{q.result.row_count} rows</span>}
             {q.duration_ms !== null && <span>{q.duration_ms} ms</span>}
-            {q.rejection_reason && <span className="text-red-600">{q.rejection_reason}</span>}
-            {q.result?.error && <span className="text-red-600">{q.result.error}</span>}
+            {q.rejection_reason && <span className="text-fault">{q.rejection_reason}</span>}
+            {q.result?.error && <span className="text-fault">{q.result.error}</span>}
           </div>
         </div>
         {open ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronRight className="size-4 text-muted-foreground" />}
@@ -210,20 +206,20 @@ export function QueryCard({ q, compact = false }: { q: DiagnosticQuery; compact?
 
 // --------------------------------------------------------------------------- metric
 
-export function MetricChart({ obs }: { obs: MetricObservation }) {
+export function MetricChart({ obs, tone = "fault" }: { obs: MetricObservation; tone?: "fault" | "open" | "plain" }) {
   const data = obs.series.map((p) => ({ date: p.date.slice(5), value: p.value }))
   const last = obs.series.find((p) => p.date === obs.date)
   return (
-    <div className="h-48 w-full">
+    <div className="h-52 w-full">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+          <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
           <YAxis tick={{ fontSize: 11 }} width={64} stroke="var(--muted-foreground)" tickFormatter={(v) => Intl.NumberFormat(undefined, { notation: "compact" }).format(v)} />
           <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
             formatter={(v) => [num(v as number), obs.column]} />
-          <Line type="linear" dataKey="value" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} isAnimationActive={false} />
-          {last?.value != null && <ReferenceDot x={obs.date.slice(5)} y={last.value} r={5} fill="var(--chart-5)" stroke="none" />}
+          <Line type="linear" dataKey="value" stroke="var(--chart-1)" strokeWidth={2.5} dot={false} connectNulls={false} isAnimationActive={false} />
+          {last?.value != null && <ReferenceDot x={obs.date.slice(5)} y={last.value} r={6} fill={tone === "fault" ? "var(--fault)" : "var(--chart-4)"} stroke="var(--card)" strokeWidth={2} />}
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -236,7 +232,7 @@ export function FindingList({ findings }: { findings: Finding[] }) {
   const [open, setOpen] = useState<string | null>(null)
   if (!findings.length) return <p className="text-sm text-muted-foreground">No findings.</p>
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="divide-y rounded-lg border bg-card">
       {findings.map((f) => {
         const Icon = KIND_ICON[f.source?.kind] ?? FileText
         const flagged = (f.data?.flags as string[] | undefined)?.includes("instruction_like")
@@ -248,7 +244,7 @@ export function FindingList({ findings }: { findings: Finding[] }) {
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="break-words">{f.title}</span>
                   {f.severity === "high" && <Badge variant="destructive">high</Badge>}
-                  {flagged && <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-300"><ShieldAlert className="size-3" /> instruction-like text (treated as data)</Badge>}
+                  {flagged && <Badge variant="outline" className="border-amber-500/50 text-warn"><ShieldAlert className="size-3" /> instruction-like text (treated as data)</Badge>}
                 </div>
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                   <span>{f.finding_type.replace(/_/g, " ")}</span>
@@ -273,22 +269,5 @@ export function FindingList({ findings }: { findings: Finding[] }) {
         )
       })}
     </ul>
-  )
-}
-
-export function SectionCard({ title, description, children, action, className }: {
-  title: string; description?: string; children: React.ReactNode; action?: React.ReactNode; className?: string
-}) {
-  return (
-    <Card className={className}>
-      <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div>
-          <CardTitle className="text-base">{title}</CardTitle>
-          {description && <CardDescription>{description}</CardDescription>}
-        </div>
-        {action}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
   )
 }
