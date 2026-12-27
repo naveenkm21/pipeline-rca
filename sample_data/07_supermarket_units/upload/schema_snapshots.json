@@ -1,0 +1,120 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_basket_lines",
+   "captured_at": "2026-12-15T01:00:00Z",
+   "columns": [
+    {
+     "name": "line_id",
+     "type": "varchar"
+    },
+    {
+     "name": "scanned_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "product_id",
+     "type": "varchar"
+    },
+    {
+     "name": "quantity",
+     "type": "bigint"
+    },
+    {
+     "name": "store_code",
+     "type": "varchar"
+    },
+    {
+     "name": "line_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_supplier_deliveries",
+   "captured_at": "2026-12-15T01:00:00Z",
+   "columns": [
+    {
+     "name": "delivery_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "pallets",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_basket_lines",
+   "captured_at": "2026-12-16T01:00:00Z",
+   "columns": [
+    {
+     "name": "line_id",
+     "type": "varchar"
+    },
+    {
+     "name": "scanned_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "product_id",
+     "type": "varchar"
+    },
+    {
+     "name": "quantity",
+     "type": "bigint"
+    },
+    {
+     "name": "store_code",
+     "type": "varchar"
+    },
+    {
+     "name": "line_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_supplier_deliveries",
+   "captured_at": "2026-12-16T01:00:00Z",
+   "columns": [
+    {
+     "name": "delivery_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "pallets",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}

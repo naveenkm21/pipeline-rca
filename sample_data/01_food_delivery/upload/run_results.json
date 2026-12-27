@@ -1,0 +1,48 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "generated_at": "2026-12-05T02:30:00Z"
+ },
+ "results": [
+  {
+   "unique_id": "test.food_delivery.unique_stg_orders_order_id",
+   "asset_key": "stg_orders",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-05T02:31:00Z"
+  },
+  {
+   "unique_id": "test.food_delivery.not_null_stg_orders_basket_value",
+   "asset_key": "stg_orders",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-05T02:31:00Z"
+  },
+  {
+   "unique_id": "test.food_delivery.accepted_range_stg_orders_basket_value",
+   "asset_key": "stg_orders",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-05T02:31:00Z"
+  },
+  {
+   "unique_id": "test.food_delivery.expect_row_count_raw_orders",
+   "asset_key": "raw_orders",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-05T02:31:00Z"
+  },
+  {
+   "unique_id": "test.food_delivery.not_null_stg_courier_shifts_shift_id",
+   "asset_key": "stg_courier_shifts",
+   "status": "fail",
+   "failures": 2,
+   "message": "Got 2 results, configured to fail if != 0",
+   "run_at": "2026-12-05T02:31:00Z"
+  }
+ ]
+}

@@ -1,0 +1,512 @@
+[
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-07T02:11:00Z",
+  "run": {
+   "runId": "489b6254-1434-453c-650f-1898f970cabd",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-06T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.stg_readings"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.readings"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_readings",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 398
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-07T02:12:00Z",
+  "run": {
+   "runId": "28c26c84-20b4-b691-21f0-b248861e8335",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-06T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.dim_meters"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.meters"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_meters",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-07T02:13:00Z",
+  "run": {
+   "runId": "9c47982b-8633-ea3f-1e8b-02cf7d0154e0",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-06T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.fct_consumption"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_readings"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_meters"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_consumption",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 389
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-07T02:14:00Z",
+  "run": {
+   "runId": "8c0e5997-2f0c-5f9b-4357-df7cd06c8b97",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-06T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.agg_daily_consumption"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_consumption"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_consumption",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-07T02:15:00Z",
+  "run": {
+   "runId": "7842b8ea-e688-39d4-edb9-bce2b9d87cbf",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-06T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.stg_weather"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.weather"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_weather",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-08T02:11:00Z",
+  "run": {
+   "runId": "2fbf45e3-31d6-3da1-1e6c-db396fd5f5fa",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-07T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.stg_readings"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.readings"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_readings",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 403
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-08T02:12:00Z",
+  "run": {
+   "runId": "05260184-fcc3-d098-7fdf-a4ea0de99562",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-07T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.dim_meters"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.meters"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_meters",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-08T02:13:00Z",
+  "run": {
+   "runId": "57a67ba5-c375-36bf-49b9-84adcfe729dc",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-07T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.fct_consumption"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_readings"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_meters"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_consumption",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 397
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-08T02:14:00Z",
+  "run": {
+   "runId": "a36642d9-ee23-039e-6a48-685a7aeec555",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-07T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.agg_daily_consumption"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_consumption"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_consumption",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-08T02:15:00Z",
+  "run": {
+   "runId": "196cc841-1b50-cab2-4561-f739a2bf6fed",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-07T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.stg_weather"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.weather"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_weather",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-09T02:11:00Z",
+  "run": {
+   "runId": "f5b9e433-2795-b1c2-bede-69fc8bcc6be9",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-08T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.stg_readings"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.readings"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_readings",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 411
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-09T02:12:00Z",
+  "run": {
+   "runId": "4bb581e7-d918-93dd-1636-4c41f01db08c",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-08T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.dim_meters"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.meters"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_meters",
+    "facets": {}
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-09T02:13:00Z",
+  "run": {
+   "runId": "1fd20b6f-ab5f-ca90-4bae-a13bcc7a0b50",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-08T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.fct_consumption"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_readings"
+   },
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.dim_meters"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_consumption",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 403
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-09T02:14:00Z",
+  "run": {
+   "runId": "0d9d9264-c5c6-22f9-01a0-80e5ddf5ff52",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-08T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.agg_daily_consumption"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.fct_consumption"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.agg_daily_consumption",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 1
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ },
+ {
+  "eventType": "COMPLETE",
+  "eventTime": "2026-12-09T02:15:00Z",
+  "run": {
+   "runId": "1f448e57-6efa-b872-2d97-0313d2ba87f0",
+   "facets": {
+    "nominalTime": {
+     "nominalStartTime": "2026-12-08T00:00:00Z"
+    }
+   }
+  },
+  "job": {
+   "namespace": "smart_meters",
+   "name": "dbt.stg_weather"
+  },
+  "inputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "raw.weather"
+   }
+  ],
+  "outputs": [
+   {
+    "namespace": "duckdb://warehouse",
+    "name": "analytics.stg_weather",
+    "facets": {
+     "outputStatistics": {
+      "rowCount": 6
+     }
+    }
+   }
+  ],
+  "producer": "https://github.com/OpenLineage/OpenLineage/tree/1.20.0/integration/dbt"
+ }
+]

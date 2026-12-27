@@ -1,0 +1,33 @@
+{
+ "repository": "git@example.com:data/smart_meters.git",
+ "commits": [
+  {
+   "sha": "e02b53104800b91117fd86809b9afd3f13ef1a09",
+   "author": "a.okafor",
+   "date": "2026-11-22T11:04:00Z",
+   "message": "fct_consumption: add tariff",
+   "files": [
+    {
+     "path": "models/marts/fct_consumption.sql",
+     "before": "select\n    r.reading_id,\n    r.event_date,\n    m.region,\n    r.energy_used as energy_kwh\nfrom {{ ref('stg_readings') }} as r\nleft join {{ ref('dim_meters') }} as m\n    on r.meter_id = m.meter_id\nwhere r.reading_status <> 'rejected'\n",
+     "after": "select\n    r.reading_id,\n    r.event_date,\n    m.region,\n    r.tariff,\n    r.energy_used as energy_kwh\nfrom {{ ref('stg_readings') }} as r\nleft join {{ ref('dim_meters') }} as m\n    on r.meter_id = m.meter_id\nwhere r.reading_status <> 'rejected'\n",
+     "diff": "--- a/models/marts/fct_consumption.sql\n+++ b/models/marts/fct_consumption.sql\n@@ -2,6 +2,7 @@\n     r.reading_id,\n     r.event_date,\n     m.region,\n+    r.tariff,\n     r.energy_used as energy_kwh\n from {{ ref('stg_readings') }} as r\n left join {{ ref('dim_meters') }} as m"
+    }
+   ]
+  },
+  {
+   "sha": "af5451f316eb9493397e100b8d4396e72b51ee44",
+   "author": "k.tan",
+   "date": "2026-12-07T12:31:00Z",
+   "message": "stg_weather: round avg_temperature",
+   "files": [
+    {
+     "path": "models/staging/stg_weather.sql",
+     "before": "select\n    observation_id,\n    event_date,\n    avg_temperature\nfrom {{ source('raw', 'weather') }}\n",
+     "after": "select\n    observation_id,\n    event_date,\n    round(avg_temperature, 0) as avg_temperature\nfrom {{ source('raw', 'weather') }}\n",
+     "diff": "--- a/models/staging/stg_weather.sql\n+++ b/models/staging/stg_weather.sql\n@@ -1,5 +1,5 @@\n select\n     observation_id,\n     event_date,\n-    avg_temperature\n+    round(avg_temperature, 0) as avg_temperature\n from {{ source('raw', 'weather') }}"
+    }
+   ]
+  }
+ ]
+}

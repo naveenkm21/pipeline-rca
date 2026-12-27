@@ -1,0 +1,33 @@
+{
+ "repository": "git@example.com:data/hospital_billing.git",
+ "commits": [
+  {
+   "sha": "50a4848a64a218053b3617a9e308bf626c5c008f",
+   "author": "a.okafor",
+   "date": "2026-11-02T11:04:00Z",
+   "message": "fct_visit_billing: expose visit type",
+   "files": [
+    {
+     "path": "models/marts/fct_visit_billing.sql",
+     "before": "select\n    c.visit_id,\n    c.event_date,\n    d.department_name,\n    c.charge_amount as billed_amount\nfrom {{ ref('int_visit_charges') }} as c\nleft join {{ ref('dim_departments') }} as d\n    on c.department_id = d.department_id\n",
+     "after": "select\n    c.visit_id,\n    c.event_date,\n    d.department_name,\n    c.visit_type,\n    c.charge_amount as billed_amount\nfrom {{ ref('int_visit_charges') }} as c\nleft join {{ ref('dim_departments') }} as d\n    on c.department_id = d.department_id\n",
+     "diff": "--- a/models/marts/fct_visit_billing.sql\n+++ b/models/marts/fct_visit_billing.sql\n@@ -2,6 +2,7 @@\n     c.visit_id,\n     c.event_date,\n     d.department_name,\n+    c.visit_type,\n     c.charge_amount as billed_amount\n from {{ ref('int_visit_charges') }} as c\n left join {{ ref('dim_departments') }} as d"
+    }
+   ]
+  },
+  {
+   "sha": "230b02f3426d58558f8dd31ede329b63fa63c348",
+   "author": "k.tan",
+   "date": "2026-11-17T12:31:00Z",
+   "message": "stg_staff_rota: round staff_hours",
+   "files": [
+    {
+     "path": "models/staging/stg_staff_rota.sql",
+     "before": "select\n    rota_id,\n    event_date,\n    staff_hours\nfrom {{ source('raw', 'staff_rota') }}\n",
+     "after": "select\n    rota_id,\n    event_date,\n    round(staff_hours, 0) as staff_hours\nfrom {{ source('raw', 'staff_rota') }}\n",
+     "diff": "--- a/models/staging/stg_staff_rota.sql\n+++ b/models/staging/stg_staff_rota.sql\n@@ -1,5 +1,5 @@\n select\n     rota_id,\n     event_date,\n-    staff_hours\n+    round(staff_hours, 0) as staff_hours\n from {{ source('raw', 'staff_rota') }}"
+    }
+   ]
+  }
+ ]
+}

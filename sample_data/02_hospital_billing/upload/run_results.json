@@ -1,0 +1,48 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "generated_at": "2026-11-19T02:30:00Z"
+ },
+ "results": [
+  {
+   "unique_id": "test.hospital_billing.unique_stg_visits_visit_id",
+   "asset_key": "stg_visits",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-11-19T02:31:00Z"
+  },
+  {
+   "unique_id": "test.hospital_billing.not_null_stg_visits_charge_amount",
+   "asset_key": "stg_visits",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-11-19T02:31:00Z"
+  },
+  {
+   "unique_id": "test.hospital_billing.accepted_range_stg_visits_charge_amount",
+   "asset_key": "stg_visits",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-11-19T02:31:00Z"
+  },
+  {
+   "unique_id": "test.hospital_billing.expect_row_count_raw_visits",
+   "asset_key": "raw_visits",
+   "status": "fail",
+   "failures": 1,
+   "message": "row count 210 below expected minimum 296",
+   "run_at": "2026-11-19T02:31:00Z"
+  },
+  {
+   "unique_id": "test.hospital_billing.not_null_stg_staff_rota_rota_id",
+   "asset_key": "stg_staff_rota",
+   "status": "fail",
+   "failures": 2,
+   "message": "Got 2 results, configured to fail if != 0",
+   "run_at": "2026-11-19T02:31:00Z"
+  }
+ ]
+}

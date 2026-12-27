@@ -1,0 +1,48 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "generated_at": "2026-12-13T02:30:00Z"
+ },
+ "results": [
+  {
+   "unique_id": "test.video_streaming.unique_stg_plays_play_id",
+   "asset_key": "stg_plays",
+   "status": "fail",
+   "failures": 215,
+   "message": "Got 215 results, configured to fail if != 0",
+   "run_at": "2026-12-13T02:31:00Z"
+  },
+  {
+   "unique_id": "test.video_streaming.not_null_stg_plays_minutes_watched",
+   "asset_key": "stg_plays",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-13T02:31:00Z"
+  },
+  {
+   "unique_id": "test.video_streaming.accepted_range_stg_plays_minutes_watched",
+   "asset_key": "stg_plays",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-13T02:31:00Z"
+  },
+  {
+   "unique_id": "test.video_streaming.expect_row_count_raw_plays",
+   "asset_key": "raw_plays",
+   "status": "pass",
+   "failures": 0,
+   "message": null,
+   "run_at": "2026-12-13T02:31:00Z"
+  },
+  {
+   "unique_id": "test.video_streaming.not_null_stg_ad_impressions_impression_id",
+   "asset_key": "stg_ad_impressions",
+   "status": "fail",
+   "failures": 2,
+   "message": "Got 2 results, configured to fail if != 0",
+   "run_at": "2026-12-13T02:31:00Z"
+  }
+ ]
+}

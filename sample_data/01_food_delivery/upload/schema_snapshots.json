@@ -1,0 +1,128 @@
+{
+ "snapshots": [
+  {
+   "asset": "raw_orders",
+   "captured_at": "2026-12-04T01:00:00Z",
+   "columns": [
+    {
+     "name": "order_id",
+     "type": "varchar"
+    },
+    {
+     "name": "ordered_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "restaurant_id",
+     "type": "varchar"
+    },
+    {
+     "name": "basket_value",
+     "type": "double"
+    },
+    {
+     "name": "voucher_value",
+     "type": "bigint"
+    },
+    {
+     "name": "city_zone",
+     "type": "varchar"
+    },
+    {
+     "name": "order_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_courier_shifts",
+   "captured_at": "2026-12-04T01:00:00Z",
+   "columns": [
+    {
+     "name": "shift_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "hours_worked",
+     "type": "double"
+    }
+   ]
+  },
+  {
+   "asset": "raw_orders",
+   "captured_at": "2026-12-05T01:00:00Z",
+   "columns": [
+    {
+     "name": "order_id",
+     "type": "varchar"
+    },
+    {
+     "name": "ordered_at",
+     "type": "timestamp"
+    },
+    {
+     "name": "restaurant_id",
+     "type": "varchar"
+    },
+    {
+     "name": "basket_value",
+     "type": "double"
+    },
+    {
+     "name": "voucher_value",
+     "type": "bigint"
+    },
+    {
+     "name": "city_zone",
+     "type": "varchar"
+    },
+    {
+     "name": "order_status",
+     "type": "varchar"
+    },
+    {
+     "name": "partition_id",
+     "type": "bigint"
+    },
+    {
+     "name": "_loaded_at",
+     "type": "timestamp"
+    }
+   ]
+  },
+  {
+   "asset": "raw_courier_shifts",
+   "captured_at": "2026-12-05T01:00:00Z",
+   "columns": [
+    {
+     "name": "shift_id",
+     "type": "varchar"
+    },
+    {
+     "name": "event_date",
+     "type": "date"
+    },
+    {
+     "name": "hours_worked",
+     "type": "double"
+    },
+    {
+     "name": "source_system",
+     "type": "varchar"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+2026-12-07 02:00:00 Running with dbt=1.8.7
+2026-12-07 02:00:11 1 of 5 OK created sql model analytics.stg_readings [INSERT 398]
+2026-12-07 02:00:12 2 of 5 OK created sql model analytics.dim_meters
+2026-12-07 02:00:13 3 of 5 OK created sql model analytics.fct_consumption [INSERT 389]
+2026-12-07 02:00:14 4 of 5 OK created sql model analytics.agg_daily_consumption [INSERT 1]
+2026-12-07 02:00:15 5 of 5 OK created sql model analytics.stg_weather [INSERT 6]
+2026-12-07 02:00:40 Completed with 0 errors
+2026-12-08 02:00:00 Running with dbt=1.8.7
+2026-12-08 02:00:11 1 of 5 OK created sql model analytics.stg_readings [INSERT 403]
+2026-12-08 02:00:12 2 of 5 OK created sql model analytics.dim_meters
+2026-12-08 02:00:13 3 of 5 OK created sql model analytics.fct_consumption [INSERT 397]
+2026-12-08 02:00:14 4 of 5 OK created sql model analytics.agg_daily_consumption [INSERT 1]
+2026-12-08 02:00:15 5 of 5 OK created sql model analytics.stg_weather [INSERT 6]
+2026-12-08 02:00:40 Completed with 0 errors
+2026-12-09 02:00:00 Running with dbt=1.8.7
+2026-12-09 02:00:11 1 of 5 OK created sql model analytics.stg_readings [INSERT 411]
+2026-12-09 02:00:12 2 of 5 OK created sql model analytics.dim_meters
+2026-12-09 02:00:13 3 of 5 OK created sql model analytics.fct_consumption [INSERT 403]
+2026-12-09 02:00:14 4 of 5 OK created sql model analytics.agg_daily_consumption [INSERT 1]
+2026-12-09 02:00:15 5 of 5 OK created sql model analytics.stg_weather [INSERT 6]
+2026-12-09 02:00:40 Completed with 0 errors

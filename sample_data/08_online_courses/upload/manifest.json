@@ -1,0 +1,304 @@
+{
+ "metadata": {
+  "dbt_version": "1.8.7",
+  "project_name": "online_courses",
+  "generated_at": "2026-12-22T02:00:00Z"
+ },
+ "nodes": {
+  "model.online_courses.stg_enrolments": {
+   "unique_id": "model.online_courses.stg_enrolments",
+   "resource_type": "model",
+   "name": "stg_enrolments",
+   "alias": "stg_enrolments",
+   "original_file_path": "models/staging/stg_enrolments.sql",
+   "raw_code": "select\n    enrolment_id,\n    course_id,\n    cast(enrolled_at as date) as event_date,\n    price_paid,\n    plan,\n    lower(trim(enrolment_status)) as enrolment_status\nfrom {{ source('raw', 'enrolments') }}\nqualify row_number() over (partition by enrolment_id order by _loaded_at desc) = 1\n",
+   "description": "Cleaned Enrolments model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Enrolments",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.online_courses.raw.enrolments"
+    ]
+   }
+  },
+  "model.online_courses.dim_courses": {
+   "unique_id": "model.online_courses.dim_courses",
+   "resource_type": "model",
+   "name": "dim_courses",
+   "alias": "dim_courses",
+   "original_file_path": "models/staging/dim_courses.sql",
+   "raw_code": "select\n    course_id,\n    subject\nfrom {{ source('raw', 'courses') }}\n",
+   "description": "Course Dimension model",
+   "config": {
+    "materialized": "table"
+   },
+   "meta": {
+    "display_name": "Course Dimension",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.online_courses.raw.courses"
+    ]
+   }
+  },
+  "model.online_courses.fct_course_sales": {
+   "unique_id": "model.online_courses.fct_course_sales",
+   "resource_type": "model",
+   "name": "fct_course_sales",
+   "alias": "fct_course_sales",
+   "original_file_path": "models/marts/fct_course_sales.sql",
+   "raw_code": "select\n    e.enrolment_id,\n    e.event_date,\n    e.plan,\n    c.subject,\n    e.price_paid\nfrom {{ ref('stg_enrolments') }} as e\nleft join {{ ref('dim_courses') }} as c\n    on e.course_id = c.course_id\nwhere (e.enrolment_status = 'paid')\n",
+   "description": "Course Sales model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Course Sales",
+    "asset_type": "transformation",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "model.online_courses.stg_enrolments",
+     "model.online_courses.dim_courses"
+    ]
+   }
+  },
+  "model.online_courses.agg_daily_course_sales": {
+   "unique_id": "model.online_courses.agg_daily_course_sales",
+   "resource_type": "model",
+   "name": "agg_daily_course_sales",
+   "alias": "agg_daily_course_sales",
+   "original_file_path": "models/marts/agg_daily_course_sales.sql",
+   "raw_code": "select\n    event_date,\n    sum(price_paid) as course_sales,\n    count(*) as paid_enrolments\nfrom {{ ref('fct_course_sales') }}\ngroup by event_date\n",
+   "description": "Daily Course Sales model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Daily Course Sales",
+    "asset_type": "aggregate",
+    "metrics": [
+     {
+      "name": "Course Sales",
+      "column": "course_sales",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "course sales",
+       "enrolment sales"
+      ]
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.online_courses.fct_course_sales"
+    ]
+   }
+  },
+  "model.online_courses.stg_support_tickets": {
+   "unique_id": "model.online_courses.stg_support_tickets",
+   "resource_type": "model",
+   "name": "stg_support_tickets",
+   "alias": "stg_support_tickets",
+   "original_file_path": "models/staging/stg_support_tickets.sql",
+   "raw_code": "select\n    ticket_id,\n    event_date,\n    round(ticket_count, 0) as ticket_count\nfrom {{ source('raw', 'support_tickets') }}\n",
+   "description": "Cleaned Support Tickets model",
+   "config": {
+    "materialized": "incremental"
+   },
+   "meta": {
+    "display_name": "Cleaned Support Tickets",
+    "asset_type": "staging",
+    "metrics": []
+   },
+   "depends_on": {
+    "nodes": [
+     "source.online_courses.raw.support_tickets"
+    ]
+   }
+  },
+  "test.online_courses.unique_stg_enrolments_enrolment_id": {
+   "resource_type": "test",
+   "name": "unique_stg_enrolments_enrolment_id",
+   "depends_on": {
+    "nodes": [
+     "model.online_courses.stg_enrolments"
+    ]
+   }
+  },
+  "test.online_courses.not_null_stg_enrolments_price_paid": {
+   "resource_type": "test",
+   "name": "not_null_stg_enrolments_price_paid",
+   "depends_on": {
+    "nodes": [
+     "model.online_courses.stg_enrolments"
+    ]
+   }
+  },
+  "test.online_courses.accepted_range_stg_enrolments_price_paid": {
+   "resource_type": "test",
+   "name": "accepted_range_stg_enrolments_price_paid",
+   "depends_on": {
+    "nodes": [
+     "model.online_courses.stg_enrolments"
+    ]
+   }
+  },
+  "test.online_courses.expect_row_count_raw_enrolments": {
+   "resource_type": "test",
+   "name": "expect_row_count_raw_enrolments",
+   "depends_on": {
+    "nodes": [
+     "source.online_courses.raw.enrolments"
+    ]
+   }
+  },
+  "test.online_courses.not_null_stg_support_tickets_ticket_id": {
+   "resource_type": "test",
+   "name": "not_null_stg_support_tickets_ticket_id",
+   "depends_on": {
+    "nodes": [
+     "model.online_courses.stg_support_tickets"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "source.online_courses.raw.enrolments": {
+   "unique_id": "source.online_courses.raw.enrolments",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "enrolments",
+   "description": "Raw enrolments loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Enrolments",
+    "asset_type": "source",
+    "unique_key": "enrolment_id",
+    "date_column": "enrolled_at"
+   },
+   "columns": {
+    "enrolment_id": {
+     "name": "enrolment_id",
+     "data_type": "varchar"
+    },
+    "enrolled_at": {
+     "name": "enrolled_at",
+     "data_type": "timestamp"
+    },
+    "course_id": {
+     "name": "course_id",
+     "data_type": "varchar"
+    },
+    "price_paid": {
+     "name": "price_paid",
+     "data_type": "double"
+    },
+    "plan": {
+     "name": "plan",
+     "data_type": "varchar"
+    },
+    "enrolment_status": {
+     "name": "enrolment_status",
+     "data_type": "varchar"
+    },
+    "partition_id": {
+     "name": "partition_id",
+     "data_type": "bigint"
+    },
+    "_loaded_at": {
+     "name": "_loaded_at",
+     "data_type": "timestamp"
+    }
+   }
+  },
+  "source.online_courses.raw.courses": {
+   "unique_id": "source.online_courses.raw.courses",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "courses",
+   "description": "Raw courses loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Courses",
+    "asset_type": "source",
+    "unique_key": "course_id",
+    "date_column": null
+   },
+   "columns": {
+    "course_id": {
+     "name": "course_id",
+     "data_type": "varchar"
+    },
+    "subject": {
+     "name": "subject",
+     "data_type": "varchar"
+    }
+   }
+  },
+  "source.online_courses.raw.support_tickets": {
+   "unique_id": "source.online_courses.raw.support_tickets",
+   "resource_type": "source",
+   "source_name": "raw",
+   "name": "support_tickets",
+   "description": "Raw support tickets loaded by the ingestion job",
+   "meta": {
+    "display_name": "Raw Support Tickets",
+    "asset_type": "source",
+    "unique_key": "ticket_id",
+    "date_column": "event_date"
+   },
+   "columns": {
+    "ticket_id": {
+     "name": "ticket_id",
+     "data_type": "varchar"
+    },
+    "event_date": {
+     "name": "event_date",
+     "data_type": "date"
+    },
+    "ticket_count": {
+     "name": "ticket_count",
+     "data_type": "double"
+    }
+   }
+  }
+ },
+ "exposures": {
+  "exposure.online_courses.course_sales_dashboard": {
+   "name": "course_sales_dashboard",
+   "label": "Course Sales Dashboard",
+   "type": "dashboard",
+   "description": "Daily course sales",
+   "url": "https://bi.example.com/dashboards/course_sales_dashboard",
+   "meta": {
+    "metrics": [
+     {
+      "name": "Course Sales",
+      "column": "course_sales",
+      "date_column": "event_date",
+      "aggregation": "sum",
+      "synonyms": [
+       "course sales",
+       "enrolment sales"
+      ],
+      "asset": "agg_daily_course_sales"
+     }
+    ]
+   },
+   "depends_on": {
+    "nodes": [
+     "model.online_courses.agg_daily_course_sales"
+    ]
+   }
+  }
+ }
+}
