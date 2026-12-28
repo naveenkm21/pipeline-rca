@@ -93,3 +93,5 @@ class ExperimentIn(BaseModel):
     modes: list[str] = Field(min_length=1, max_length=10)
     scenario_ids: list[str] = Field(min_length=1, max_length=50)
     use_llm: bool = False
+    # Models to compare. Empty with use_llm=True means the one configured in Settings.
+    llm_models: list[str] = Field(default_factory=list, max_length=8)

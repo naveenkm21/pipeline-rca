@@ -101,3 +101,44 @@ def test_primary_path_follows_the_metric_not_a_lookup_table():
     si = {"metric": "Energy", "metric_asset": "agg_daily", "metric_column": "total_kwh"}
     dep = discover(ctx, si, InvestigationConfig(), null_emitter)
     assert dep["primary_path"] == ["raw_readings", "stg_readings", "fct_consumption", "agg_daily"]
+
+
+def _fake_llm(model, reply):
+    import httpx
+    from app.llm.provider import LLMClient, LLMConfig
+    prompts = []
+
+    def handler(request):
+        import json
+        body = json.loads(request.content)
+        prompts.append(body["messages"][1]["content"])
+        return httpx.Response(200, json={"message": {"content": reply}})
+    client = LLMClient(LLMConfig("ollama", model, "http://llm", None, 5, 0.0), transport=httpx.MockTransport(handler))
+    return client, prompts
+
+
+def test_model_comparison_scores_each_model_separately(tmp_root):
+    good, prompts = _fake_llm("good", '{"reason": "x", "asset": "fct_revenue", "category": "filter_change", "evidence": [1]}')
+    bad, _ = _fake_llm("bad", "I think it is the filter")
+    done = []
+    runs = run_experiment(["graph_only", "llm_rag", "llm_agents"], ["filter_change_a"], HashingEmbedder(), [good, bad], done.append)
+    s = summarise(runs)
+    assert set(s) == {"graph_only", "llm_rag@good", "llm_agents@good", "llm_rag@bad", "llm_agents@bad"}
+    assert done[-1]["done"] == done[-1]["total"] == 5  # the model-free method runs once
+    assert s["llm_agents@good"]["localization_accuracy"] == 1 and s["llm_agents@good"]["path_recall"] == 1
+    # an unusable reply is wrong, never replaced by a rule-based guess
+    assert s["llm_agents@bad"]["localization_accuracy"] == 0 and s["llm_agents@bad"]["invalid_answers"] == 1
+    # the model sees observations, not the agents' own category hints or verdict
+    assert "category_hint" not in prompts[-1] and "New filter condition" in prompts[-1]
+
+
+def test_unusable_reply_is_wrong_on_a_control_and_no_fault_is_right(tmp_root):
+    none, _ = _fake_llm("none", '{"reason": "real decline", "asset": null, "category": null, "evidence": []}')
+    empty, _ = _fake_llm("empty", "{}")
+    s = summarise(run_experiment(["llm_agents"], ["no_technical_fault_a"], HashingEmbedder(), [none, empty]))
+    assert s["llm_agents@none"]["control_correct_rate"] == 1 and s["llm_agents@empty"]["control_correct_rate"] == 0
+
+
+def test_model_methods_refuse_to_run_without_a_model():
+    with pytest.raises(ValueError):
+        run_experiment(["llm_rag"], ["filter_change_a"], HashingEmbedder(), None)

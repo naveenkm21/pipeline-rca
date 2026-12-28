@@ -69,6 +69,31 @@ also contains an untrusted vendor note with a prompt-injection attempt.
 | `ablation_no_correlation` | Full, but each finding forms its own hypothesis; no cross-source / cross-asset evidence attachment. |
 | `ablation_no_validation` | Full, but no hypothesis validation queries; ranking by evidence score only. |
 
+### 3.1 Comparing language models
+
+In the methods above the rules decide and a model only assists, so they say little about the model itself. Two further
+methods let **the model alone decide**, with one identical prompt for every model:
+
+| Mode | Evidence the model sees |
+|---|---|
+| `llm_rag` | the top-5 hybrid RAG chunks |
+| `llm_agents` | the findings our agents collected: code changes, test results, logs, volume and value profiles, where the anomaly first appears |
+
+Comparing the two rows for one model shows what the agents' evidence adds. Comparing models within a row shows what the model adds.
+
+* The agents' category hints, hypotheses, scores and validation results are withheld. Their findings are still processed
+  observations, and "where the anomaly first appears" is a strong clue, so `llm_agents` measures framework and model together.
+* There is no rule-based fallback. A reply that is not usable JSON, or names an unknown asset or category, counts as wrong and
+  is reported as *unusable*. Connection errors are reported separately and left out of the averages.
+* The model may answer "no technical fault". Naming a cause counts as a confident diagnosis.
+* `vector_rag` and `hybrid_rag` with a model on keep the lexical guess when the model fails, so do not use them to rank models.
+* Settings: temperature 0, seed 0, 4,096-token context (Ollama). Each model gets one untimed warm-up call before its runs.
+
+```
+python -m app.evaluation.cli --modes graph_only,full,llm_rag,llm_agents --models qwen2.5:3b-instruct,codellama:7b-instruct --out compare.json
+```
+In the app: Evaluation → turn on *Use AI models* → tick the models.
+
 ## 4. Metrics and denominators
 
 Let *S* be the evaluated scenarios, *F ⊆ S* the fault scenarios and *C = S \ F* the controls.
@@ -148,3 +173,35 @@ How to read these numbers:
 * **Dependency-aware retrieval still shows no effect** on localisation: the full framework and its ablation score the same on Suite B as on Suite A. The null result holds on both suites.
 * **The control result rests on one scenario.** Only the full framework and the no-retrieval ablation call `no_technical_fault_c` correctly. With n=1, this column shows behaviour, not a rate.
 * **Small n again.** With 7 fault scenarios, one scenario moves fault accuracy by 14.3 points. Suite B is a stress test with a specific distractor design, not a representative sample.
+
+### 6.3 Five language models (Suites A and B together)
+
+Run on **2026-12-28** with the CLI, embeddings **bge-small-en-v1.5**, Ollama 0.18.2 on an RTX 4050 Laptop GPU (6 GB), with
+the settings in section 3.1. There are 24 scenarios: 21 with a fault and 3 controls. Each model answered each scenario once
+per method. Cells are counts of scenarios, because n is small. "Asset" counts faults where the asset was right, whatever the category.
+
+| Model | RAG: correct (n=24) | Agents' evidence: correct (n=24) | Asset, RAG (n=21) | Asset, agents (n=21) | False diag., RAG | False diag., agents | Unusable, RAG | Unusable, agents |
+|---|---|---|---|---|---|---|---|---|
+| qwen2.5:3b-instruct | 6 | 12 | 5 | 13 | 17 | 10 | 0 | 2 |
+| codellama:7b-instruct | 3 | 12 | 3 | 17 | 7 | 9 | 10 | 3 |
+| gemma2:2b | 4 | 10 | 6 | 18 | 18 | 14 | 2 | 0 |
+| llama3.2:3b | 1 | 13 | 3 | 16 | 11 | 11 | 12 | 0 |
+| phi3.5 (3.8B) | 2 | 7 | 4 | 9 | 9 | 9 | 13 | 8 |
+
+For reference on the same 24 scenarios: graph-only gets 19 and the full framework gets 24. The full framework also gets 24
+without any model (sections 6 and 6.2), so its score comes from the rules and validation queries, not from a model.
+
+How to read these numbers:
+
+* **The agents' evidence helped every model.** All five diagnosed more scenarios correctly with it than with RAG results.
+* **No model matched the full framework or graph-only analysis** when it decided alone, even with the agents' evidence.
+* **Models found the place more often than the cause.** With the agents' evidence, gemma2:2b named the right asset in 18 of 21
+  faults but was fully correct in 10. The findings state where the anomaly first appears, which partly explains this.
+* **Models rarely accept "no technical fault".** With the agents' evidence, no model got any of the 3 controls right.
+* **False diagnoses did not always fall.** They rose for codellama:7b-instruct (7 to 9), which gave fewer unusable answers and
+  so more confident wrong ones, and stayed the same for llama3.2:3b and phi3.5.
+* **Do not rank the models from this.** Four of the five are within three scenarios of each other (10 to 13).
+* **Strict marking barely matters.** Accepting a prefixed name such as `dbt.agg_daily_revenue` changes only llama3.2:3b with
+  RAG, from 1 to 4.
+* **Latency is not reported.** Model downloads ran on the same machine during the first two models' runs.
+* These are small quantised models on one synthetic benchmark. Larger or hosted models may behave differently and were not tested.

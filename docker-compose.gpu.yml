@@ -1,0 +1,11 @@
+# Runs the bundled Ollama on an NVIDIA GPU. Use it together with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile llm up -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

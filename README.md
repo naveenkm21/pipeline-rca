@@ -109,7 +109,11 @@ Tested on 2026-12-20 with `qwen2.5:3b-instruct` on Ollama 0.18.2 (CPU only), wit
 - On CPU an investigation takes about 50 s with the LLM against about 2 s without. The first call also loads the model, so keep `LLM_TIMEOUT_SECONDS` at 120 or more; with the old 60 s default the hypothesis call timed out once and the run continued without it. A GPU makes this much faster.
 - When the backend runs in Docker and Ollama runs elsewhere on the same machine, use `LLM_BASE_URL=http://host.docker.internal:11434`.
 
-The evaluation numbers in [docs/EVALUATION.md](docs/EVALUATION.md) still use `LLM_PROVIDER=none`.
+To use an NVIDIA GPU for the bundled Ollama, add `-f docker-compose.yml -f docker-compose.gpu.yml` to the Compose command.
+
+To compare several models on the benchmark, pull them, then open **Evaluation**, turn on **Use AI models** and tick the models. [How the comparison works](docs/EVALUATION.md#31-comparing-language-models).
+
+The rule-based evaluation numbers in [docs/EVALUATION.md](docs/EVALUATION.md) still use `LLM_PROVIDER=none`.
 
 ## Evaluation
 
