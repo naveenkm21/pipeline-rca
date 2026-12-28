@@ -124,6 +124,11 @@ An *inconclusive* answer on a fault scenario is counted as incorrect but **not**
   cd backend
   python -m app.evaluation.cli --modes all --scenarios all --out results.json
   ```
+* DataTrace (section 6.4). Clone it outside this repository and install `pandas`, which it needs:
+  ```
+  python -m app.evaluation.datatrace --repo <path> --out data/experiments/datatrace.json
+  python -m app.evaluation.datatrace --repo <path> --modes llm_rag,llm_agents,llm_direct --models qwen2.5:3b-instruct
+  ```
 Record the environment the run reports (embedder, LLM, Python, platform) with every result table.
 
 ## 6. Measured results (preliminary)
@@ -205,3 +210,44 @@ How to read these numbers:
   RAG, from 1 to 4.
 * **Latency is not reported.** Model downloads ran on the same machine during the first two models' runs.
 * These are small quantised models on one synthetic benchmark. Larger or hosted models may behave differently and were not tested.
+
+### 6.4 External benchmark: first trial on DataTrace
+
+Run on **2026-12-28** on [DataTrace](https://github.com/HKUSTDial/datatrace) (MIT licence, commit `48a89e5`), which we did not
+design. We used all 21 faults of its three built-in projects (ecom, retails, warehouse). No agent, rule or prompt was changed for this
+trial. The connector is `backend/app/evaluation/datatrace.py`; its docstring lists what our methods were given.
+
+"Located" means that the answer named the table or model holding the injected fault. "Located + category" also needs the right fault category.
+
+| Method | Located (n=21) | Located + category | No answer |
+|---|---|---|---|
+| Always blame the table where the problem was noticed | 3 | 0 | 0 |
+| Hybrid RAG | 3 | 0 | 0 |
+| Graph-only | 3 | 0 | 12 |
+| **Full framework, no model** | **2** | **0** | **16** |
+
+| Model | RAG: located | Agents' evidence: located | All evidence in one prompt: located |
+|---|---|---|---|
+| qwen2.5:3b-instruct | 3 | 3 | 3 |
+| llama3.2:3b | 3 | 3 | 2 |
+| gemma2:2b | 3 | 4 | 4 |
+
+**Nothing we tested did meaningfully better than always blaming the table where the problem was noticed.** The 24 of 24 on our
+own scenarios does not carry over to this benchmark. Why, from reading the findings of every task:
+
+* **No commit history.** DataTrace has none, and our strongest hypotheses start from a code change.
+* **No sudden day.** Our profiling compares the incident day with the days before. These faults affect the whole table.
+* **A failing test is blamed on the table it tests.** Our agents do not trace it to the table that introduced the bad rows.
+* **Stale-data false alarms (a defect).** A customer table with no new rows on the incident day is reported as stale. This produced a
+  confident answer in 4 build failures: 3 were wrong, and 1 named the right table for the wrong reason.
+* **The small models mostly name the table in the symptom,** even with all the evidence in one prompt.
+
+Limits of this trial:
+
+* These numbers are **not DataTrace's RC@1** and must not be compared with its leaderboard. We score a fault category through our own mapping, and
+  our methods answer once instead of exploring step by step.
+* DataTrace incidents have no date, so the connector uses the latest date in the data. The stale-data false alarms depend on this choice.
+* In 3 tasks the reference object is a constraint and in 1 a column. We credit the table that holds it.
+* 21 tasks on three small projects, one run each. Differences of one task mean nothing. Two of the 189 model calls timed out while a
+  model was loading and were repeated.
+* **These 21 tasks have now been inspected.** Later improvements must be judged on tasks that were not used to design them.
