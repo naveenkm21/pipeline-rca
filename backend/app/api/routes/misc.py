@@ -91,7 +91,7 @@ def delete_evidence(doc_id: uuid.UUID, user: User = Depends(current_user), db: S
 # ------------------------------------------------------------------ evaluation
 @router.get("/evaluation/options")
 def eval_options(user: User = Depends(current_user)):
-    return eval_svc.options()
+    return eval_svc.options(user)
 
 
 @router.get("/evaluation/experiments")
@@ -104,7 +104,7 @@ def list_experiments(user: User = Depends(current_user), db: Session = Depends(g
 
 @router.post("/evaluation/experiments", status_code=201)
 def create_experiment(body: ExperimentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return eval_svc.view(eval_svc.create(db, user, body.name, body.modes, body.scenario_ids, body.use_llm))
+    return eval_svc.view(eval_svc.create(db, user, body.name, body.modes, body.scenario_ids, body.use_llm, body.llm_models))
 
 
 @router.get("/evaluation/experiments/{exp_id}")

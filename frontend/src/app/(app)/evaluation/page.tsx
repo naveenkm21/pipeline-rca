@@ -21,9 +21,13 @@ import { api, ApiError } from "@/lib/api"
 import { useApi } from "@/lib/use-api"
 import { categoryLabel, fmtDate, num, pct } from "@/lib/format"
 
-type Options = { modes: { id: string; label: string }[]; scenarios: { id: string; title: string; fault_type: string; suite: string }[] }
+type Options = {
+  modes: { id: string; label: string; needs_llm: boolean }[]
+  llm: { enabled: boolean; provider: string; configured_model: string | null; models: string[] }
+  scenarios: { id: string; title: string; fault_type: string; suite: string }[]
+}
 type ModeSummary = {
-  label: string; n_scenarios: number; n_fault: number; n_control: number; localization_accuracy: number | null
+  label: string; mode?: string; model?: string | null; invalid_answers?: number; n_scenarios: number; n_fault: number; n_control: number; localization_accuracy: number | null
   fault_localization_accuracy: number | null; asset_accuracy: number | null; top3_asset_accuracy: number | null
   control_correct_rate: number | null; path_precision: number | null; path_recall: number | null; evidence_precision: number | null
   evidence_recall: number | null; false_diagnosis_rate: number | null; mean_assets_investigated: number | null
@@ -33,7 +37,7 @@ type Experiment = {
   id: string; name: string; modes: string[]; scenario_ids: string[]; status: string; error: string | null; created_at: string
   completed_at: string | null; environment: Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
   summary: { overall: Record<string, ModeSummary>; by_suite: Record<string, Record<string, ModeSummary>> } | null
-  runs?: { mode: string; scenario_id: string; fault_type: string; expected_asset: string | null; predicted_asset: string | null
+  runs?: { mode: string; model?: string | null; scenario_id: string; fault_type: string; expected_asset: string | null; predicted_asset: string | null
     predicted_category: string | null; conclusion: string | null; metrics: Record<string, any>; latency_ms: number; error: string | null }[] // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
@@ -49,6 +53,9 @@ const METRICS: { key: keyof ModeSummary; label: string; help: string; kind: "pct
   { key: "mean_diagnostic_steps", label: "Steps", help: "mean number of diagnostic steps (queries, retrievals, analyses)", kind: "num" },
   { key: "mean_latency_ms", label: "Latency (ms)", help: "mean wall-clock time per scenario on this machine", kind: "num" },
 ]
+
+/** Method name, with the model when the method used one. */
+const nameOf = (s: ModeSummary) => (s.model ? `${s.label} · ${s.model}` : s.label)
 
 const tooltipStyle = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, color: "var(--popover-foreground)" }
 
@@ -103,7 +110,7 @@ export default function EvaluationPage() {
                   <li key={e.id} className={`flex items-center gap-2 rounded-md px-2 py-1.5 ${sel === e.id ? "bg-muted" : "hover:bg-muted/50"}`}>
                     <button className="min-w-0 flex-1 text-left" onClick={() => setSel(e.id)}>
                       <div className="truncate text-sm font-medium">{e.name}</div>
-                      <div className="text-xs text-muted-foreground">{e.modes.length} modes × {e.scenario_ids.length} scenarios · {fmtDate(e.created_at)}</div>
+                      <div className="text-xs text-muted-foreground">{e.modes.length} methods × {e.scenario_ids.length} scenarios{e.environment?.llm_models?.length > 1 && ` × ${e.environment.llm_models.length} models`} · {fmtDate(e.created_at)}</div>
                     </button>
                     <StatusBadge status={e.status} />
                     <ConfirmButton title={`Delete “${e.name}”?`} description="Its runs and summary will be removed. This cannot be undone." onConfirm={() => remove(e.id)}
@@ -126,15 +133,32 @@ export default function EvaluationPage() {
 
 function NewExperiment({ options, disabled, onCreated }: { options: Options; disabled: boolean; onCreated: (id: string) => void }) {
   const [name, setName] = useState(`Experiment ${new Date().toLocaleDateString()}`)
-  const [modes, setModes] = useState<string[]>(options.modes.map((m) => m.id))
+  const [modes, setModes] = useState<string[]>(options.modes.filter((m) => !m.needs_llm).map((m) => m.id))
   const [suite, setSuite] = useState("A")
   const [llm, setLlm] = useState(false)
+  const [models, setModels] = useState<string[]>(options.llm.configured_model ? [options.llm.configured_model] : [])
+  const [extra, setExtra] = useState("")
   const [busy, setBusy] = useState(false)
+  const offered = [...new Set([...options.llm.models, ...models])].sort()
+  const chosen = llm ? modes : modes.filter((m) => !options.modes.find((o) => o.id === m)?.needs_llm)
+  // The graph-only method never calls a model, so it runs once however many models are compared.
+  const batches = chosen.reduce((n, m) => n + (llm && m !== "graph_only" ? models.length : 1), 0)
+  function toggleLlm(on: boolean) {
+    setLlm(on)
+    // Comparing models is the reason to turn this on, so start with the methods where the model decides.
+    if (on) setModes(["full", ...options.modes.filter((m) => m.needs_llm).map((m) => m.id)])
+    else setModes(options.modes.filter((m) => !m.needs_llm).map((m) => m.id))
+  }
+  function addModel() {
+    const m = extra.trim()
+    if (m && !models.includes(m)) setModels((s) => [...s, m])
+    setExtra("")
+  }
   const scenarios = suite === "all" ? options.scenarios : options.scenarios.filter((s) => s.suite === suite)
   async function run() {
     setBusy(true)
     try {
-      const e = await api<Experiment>("/api/evaluation/experiments", { body: { name, modes, scenario_ids: scenarios.map((s) => s.id), use_llm: llm } })
+      const e = await api<Experiment>("/api/evaluation/experiments", { body: { name, modes: chosen, scenario_ids: scenarios.map((s) => s.id), use_llm: llm, llm_models: llm ? models : [] } })
       toast.success("Experiment started")
       onCreated(e.id)
     } catch (e) {
@@ -147,7 +171,7 @@ function NewExperiment({ options, disabled, onCreated }: { options: Options; dis
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">New experiment</CardTitle>
-        <CardDescription>{modes.length * scenarios.length} runs. The first run builds the scenario data, which takes a few seconds per scenario.</CardDescription>
+        <CardDescription>{batches * scenarios.length} runs. The first run builds the scenario data, which takes a few seconds per scenario.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-1.5"><Label htmlFor="ename">Name</Label><Input id="ename" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /></div>
@@ -162,20 +186,39 @@ function NewExperiment({ options, disabled, onCreated }: { options: Options; dis
             </SelectContent>
           </Select>
         </div>
+        <label className="flex items-center justify-between gap-2 text-sm">
+          <span>Use AI models<span className="block text-xs text-muted-foreground">{options.llm.enabled ? "Off: rule-based agents only." : "No model is set up. Choose one in Settings."}</span></span>
+          <Switch checked={llm} onCheckedChange={toggleLlm} disabled={!options.llm.enabled} />
+        </label>
+        {llm && (
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-sm font-medium">Models to compare</legend>
+            {offered.map((m) => (
+              <label key={m} className="flex items-center gap-2 text-sm">
+                <Checkbox checked={models.includes(m)} onCheckedChange={(c) => setModels((s) => c ? [...s, m] : s.filter((x) => x !== m))} />
+                <span className="min-w-0 truncate font-mono text-xs">{m}</span>
+              </label>
+            ))}
+            {options.llm.provider === "ollama" ? (
+              <p className="text-xs text-muted-foreground">{options.llm.models.length ? "Installed on your Ollama server. To add one, run “ollama pull <model>” and reload this page." : "Ollama could not be reached. Start it and reload this page."}</p>
+            ) : (
+              <div className="flex gap-2">
+                <Input value={extra} onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addModel() } }} placeholder="Model name" aria-label="Add a model by name" maxLength={120} />
+                <Button type="button" variant="outline" onClick={addModel} disabled={!extra.trim()}>Add</Button>
+              </div>
+            )}
+          </fieldset>
+        )}
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm font-medium">Methods</legend>
-          {options.modes.map((m) => (
+          {options.modes.filter((m) => llm || !m.needs_llm).map((m) => (
             <label key={m.id} className="flex items-center gap-2 text-sm">
               <Checkbox checked={modes.includes(m.id)} onCheckedChange={(c) => setModes((s) => c ? [...s, m.id] : s.filter((x) => x !== m.id))} />
               {m.label}
             </label>
           ))}
         </fieldset>
-        <label className="flex items-center justify-between gap-2 text-sm">
-          <span>Use the configured LLM<span className="block text-xs text-muted-foreground">Off: deterministic rule-based agents only.</span></span>
-          <Switch checked={llm} onCheckedChange={setLlm} />
-        </label>
-        <Button className="w-full" onClick={run} disabled={busy || disabled || !modes.length || name.trim().length < 2}>
+        <Button className="w-full" onClick={run} disabled={busy || disabled || !chosen.length || (llm && !models.length) || name.trim().length < 2}>
           {busy ? <Loader2 className="animate-spin" /> : <Play />} {disabled ? "An experiment is running" : "Run experiment"}
         </Button>
       </CardContent>
@@ -193,7 +236,7 @@ function Results({ exp: raw }: { exp: Experiment }) {
   const [scope, setScope] = useState("overall")
   const summary = exp.summary ? (scope === "overall" ? exp.summary.overall : exp.summary.by_suite[scope] ?? {}) : null
   const chart = useMemo(() => summary ? Object.values(summary).map((s) => ({
-    mode: s.label, accuracy: (s.localization_accuracy ?? 0) * 100, false: (s.false_diagnosis_rate ?? 0) * 100,
+    mode: nameOf(s), accuracy: (s.localization_accuracy ?? 0) * 100, false: (s.false_diagnosis_rate ?? 0) * 100,
   })) : [], [exp.summary, scope]) // eslint-disable-line react-hooks/exhaustive-deps
   const prog = exp.environment?.progress as { done: number; total: number } | undefined
   const runs = (exp.runs ?? []).filter((r) => scope === "overall" || r.metrics?.suite === scope)
@@ -235,16 +278,16 @@ function Results({ exp: raw }: { exp: Experiment }) {
               <CardDescription>Percent of scenarios. n = {Object.values(summary)[0].n_scenarios} scenarios per method.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-72">
+              <div style={{ height: 70 + chart.length * 46 }}>
                 <ResponsiveContainer>
-                  <BarChart data={chart} margin={{ left: -10, bottom: 40 }}>
-                    <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="mode" tick={{ fontSize: 10 }} interval={0} angle={-25} textAnchor="end" stroke="var(--muted-foreground)" />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" stroke="var(--muted-foreground)" />
+                  <BarChart data={chart} layout="vertical" margin={{ left: 8, right: 16 }}>
+                    <CartesianGrid horizontal={false} strokeDasharray="3 3" className="stroke-border" />
+                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" stroke="var(--muted-foreground)" />
+                    <YAxis type="category" dataKey="mode" width={190} tick={{ fontSize: 11 }} interval={0} stroke="var(--muted-foreground)" />
                     <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--muted)" }} formatter={(v) => `${Number(v).toFixed(1)}%`} />
                     <Legend verticalAlign="top" wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="accuracy" name="Localisation accuracy" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="false" name="False diagnosis rate" fill="var(--chart-5)" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="accuracy" name="Localisation accuracy" fill="var(--chart-1)" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="false" name="False diagnosis rate" fill="var(--chart-5)" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -263,7 +306,7 @@ function Results({ exp: raw }: { exp: Experiment }) {
                 <TableBody>
                   {Object.entries(summary).map(([mode, s]) => (
                     <TableRow key={mode}>
-                      <TableCell className="font-medium whitespace-nowrap">{s.label}{s.errors > 0 && <Badge variant="destructive" className="ml-2">{s.errors} errors</Badge>}</TableCell>
+                      <TableCell className="font-medium whitespace-nowrap">{s.label}{s.model && <span className="block font-mono text-xs font-normal text-muted-foreground">{s.model}</span>}{!!s.invalid_answers && <Badge variant="outline" className="mt-1 mr-1" title="The model's reply was not usable JSON or named something that does not exist. Counted as wrong.">{s.invalid_answers} unusable</Badge>}{s.errors > 0 && <Badge variant="destructive" className="ml-2">{s.errors} errors</Badge>}</TableCell>
                       <TableCell className="text-right tabular-nums">{s.n_scenarios} ({s.n_fault}/{s.n_control})</TableCell>
                       {METRICS.map((m) => <TableCell key={m.key} className="text-right tabular-nums">{fmt(s[m.key] as number | null, m.kind)}</TableCell>)}
                     </TableRow>
@@ -285,9 +328,9 @@ function Results({ exp: raw }: { exp: Experiment }) {
               </TableHeader>
               <TableBody>
                 {runs.map((r, i) => (
-                  <TableRow key={i}>
+                  <TableRow key={i} title={r.metrics?.detail?.answer}>
                     <TableCell className="font-mono text-xs">{r.scenario_id}</TableCell>
-                    <TableCell className="text-xs">{r.mode.replace(/_/g, " ")}</TableCell>
+                    <TableCell className="text-xs">{r.mode.replace(/_/g, " ")}{r.model && <span className="block font-mono text-muted-foreground">{r.model}</span>}</TableCell>
                     <TableCell className="text-xs">{r.expected_asset ? <><span className="font-mono">{r.expected_asset}</span><br /><span className="text-muted-foreground">{categoryLabel(r.fault_type)}</span></> : "no fault (control)"}</TableCell>
                     <TableCell className="text-xs">{r.error ? <span className="text-fault">{r.error}</span> : r.predicted_asset ? <><span className="font-mono">{r.predicted_asset}</span><br /><span className="text-muted-foreground">{categoryLabel(r.predicted_category)}</span></> : "no fault claimed"}</TableCell>
                     <TableCell><StatusBadge status={r.conclusion} /></TableCell>
