@@ -30,13 +30,15 @@ class LLMConfig:
     api_key: str | None
     timeout: float
     temperature: float
+    context_tokens: int = 4096
 
     @classmethod
     def from_settings(cls, s: Settings, overrides: dict | None = None) -> "LLMConfig":
         o = overrides or {}
         return cls(provider=(o.get("provider") or s.llm_provider).lower(), model=o.get("model") or s.llm_model,
                    base_url=(o.get("base_url") or s.llm_base_url).rstrip("/"), api_key=s.llm_api_key,
-                   timeout=s.llm_timeout_seconds, temperature=s.llm_temperature)
+                   timeout=s.llm_timeout_seconds, temperature=s.llm_temperature,
+                   context_tokens=s.llm_context_tokens)
 
 
 class LLMError(RuntimeError):
@@ -71,7 +73,8 @@ class LLMClient:
                 if c.provider == "ollama":
                     body: dict[str, Any] = {"model": c.model, "stream": False,
                                             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                                            "options": {"temperature": c.temperature, "num_predict": max_tokens}}
+                                            "options": {"temperature": c.temperature, "num_predict": max_tokens,
+                                                        "num_ctx": c.context_tokens, "seed": 0}}
                     if json_mode:
                         body["format"] = "json"
                     r = http.post(f"{c.base_url}/api/chat", json=body)
@@ -117,9 +120,18 @@ class LLMClient:
                 headers = {"Authorization": f"Bearer {self.config.api_key}"} if self.config.api_key else {}
                 r = http.get(f"{base}/models", headers=headers)
                 r.raise_for_status()
-                return {"ok": True, "provider": self.config.provider}
+                try:
+                    models = [m.get("id") for m in r.json().get("data", [])]
+                except (ValueError, AttributeError):
+                    models = []
+                return {"ok": True, "provider": self.config.provider, "models": models}
         except httpx.HTTPError as e:
             return {"ok": False, "provider": self.config.provider, "detail": f"{type(e).__name__}: {str(e)[:200]}"}
+
+
+def available_models(client: LLMClient) -> list[str]:
+    """Chat models the configured server offers. Embedding models cannot answer prompts, so they are left out."""
+    return sorted(m for m in client.health().get("models") or [] if m and "embed" not in m.lower())
 
 
 def get_llm(overrides: dict | None = None) -> LLMClient:

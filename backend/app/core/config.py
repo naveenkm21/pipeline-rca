@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     llm_api_key: str | None = None  # only for openai_compatible; never returned by the API
     llm_timeout_seconds: float = 60.0
     llm_temperature: float = 0.0
+    llm_context_tokens: int = 4096  # sent to Ollama so that every model gets the same context window
     # Let users point the server at their own LLM endpoint from Settings. Convenient locally; disable in
     # shared deployments (the server would make requests to user-supplied URLs).
     allow_user_llm_endpoints: bool = True
