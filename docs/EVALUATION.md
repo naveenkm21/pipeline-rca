@@ -87,15 +87,16 @@ also contains an untrusted vendor note with a prompt-injection attempt.
 
 ### 3.1 Comparing language models
 
-In the methods above the rules decide and a model only assists, so they say little about the model itself. Two further
+In the methods above the rules decide and a model only assists, so they say little about the model itself. Three further
 methods let **the model alone decide**, with one identical prompt for every model:
 
 | Mode | Evidence the model sees |
 |---|---|
+| `llm_direct` | one simple call: test results, logs, code changes, the SQL of every model and plain statistics of every table; no finding of our agents |
 | `llm_rag` | the top-5 hybrid RAG chunks |
 | `llm_agents` | the findings our agents collected: code changes, test results, logs, volume and value profiles, where the anomaly first appears |
 
-Comparing the two rows for one model shows what the agents' evidence adds. Comparing models within a row shows what the model adds.
+Comparing the rows for one model shows what the agents' evidence adds. Comparing models within a row shows what the model adds.
 
 * The agents' category hints, hypotheses, scores and validation results are withheld. Their findings are still processed
   observations, and "where the anomaly first appears" is a strong clue, so `llm_agents` measures framework and model together.
@@ -109,6 +110,17 @@ Comparing the two rows for one model shows what the agents' evidence adds. Compa
 python -m app.evaluation.cli --modes graph_only,full,llm_rag,llm_agents --models qwen2.5:3b-instruct,codellama:7b-instruct --out compare.json
 ```
 In the app: Evaluation → turn on *Use AI models* → tick the models.
+
+### 3.2 DQ-RCA
+
+[DQ-RCA](https://github.com/autopost/dq-rca) (MIT, commit `758c1a7`, not peer reviewed) is the published system most similar to ours. We run its own code, not
+a rebuilt version. `backend/app/evaluation/dqrca_adapter.py` only connects it to suite C, and its header lists every choice we made. The main ones:
+
+* One day is one batch. Our tests become its data contracts and our commits its deploy events, including the changed lines. All thresholds are its defaults.
+* It finds the place of the fault with statistics alone and uses a language model only for the cause. So "right table" does not depend on the model.
+* It has 6 causes and we have 9 kinds of fault, so several of its causes are accepted for some kinds. This favours DQ-RCA.
+* The rules for scoring and matching causes were written before the full run. After a trial on a few open problems we changed how identifiers are presented, which days count,
+  and how the local models are made to return its answer format.
 
 ## 4. Metrics and denominators
 
@@ -144,6 +156,10 @@ An *inconclusive* answer on a fault scenario is counted as incorrect but **not**
   ```
   python -m app.evaluation.cli --modes all --scenarios suite:C --part 1/2 --out c1.json
   python -m app.evaluation.cli --modes all --scenarios suite:C-hidden --part 1/2 --out h1.json
+  ```
+* DQ-RCA (section 3.2), from its own Python environment with `duckdb` installed. Build the suite C problems first by running any method on them:
+  ```
+  PYTHONPATH=<dq-rca>/src python app/evaluation/dqrca_adapter.py --scenarios data/scenarios --suite C --model qwen2.5:3b-instruct --out dq.json
   ```
 * DataTrace (section 6.4). Clone it outside this repository and install `pandas`, which it needs:
   ```
@@ -367,3 +383,77 @@ as wrong above. It was fixed after the run, and the table was not updated. The C
 Limits: we wrote the problems ourselves and knew what the agents check; the 82 faults share six pipelines and are not independent; the hidden half was
 only read as totals (per suite, per kind of fault and per condition); whether the problems are realistic is still to be judged by two people
 (`docs/Problem_Review_Sheet.xlsx`); no significance test and no language model yet.
+
+### 6.7 Comparison with a simple AI call and with DQ-RCA
+
+Run on **2026-12-29** on the 104 problems of suite C (82 faults, 22 healthy), with two local models, one run each, temperature 0, 8,192-token context.
+"Right table and kind" is the main score. The rows without a model are those of section 6.6.
+
+| Method | Model | Right table (n=82) | Right table and kind | Named a wrong table | No answer | Names a fault on healthy (n=22) |
+|---|---|---|---|---|---|---|
+| **Our framework** | none | **52** | **50** | **1** | 28 + 1 crash | **3** |
+| DQ-RCA | Qwen2.5 3B | 41 | 23 | 26 | 15 | 10 |
+| DQ-RCA | Llama 3.2 3B | 41 | 11 | 26 | 15 | 10 |
+| One simple AI call | Qwen2.5 3B | 34 | 17 | 43 | 5 | 21 |
+| One simple AI call | Llama 3.2 3B | 12 | 4 | 70 | 0 | 22 |
+| AI with RAG results | Qwen2.5 3B | 21 | 13 | 58 | 3 | 19 |
+| AI with RAG results | Llama 3.2 3B | 23 | 11 | 59 | 0 | 22 |
+| AI with our agents' evidence | Qwen2.5 3B | 47 | 28 | 33 | 2 | 18 |
+| AI with our agents' evidence | Llama 3.2 3B | 41 | 12 | 40 | 1 | 21 |
+
+Unusable replies count as a wrong table on faults and as a named fault on healthy pipelines. For DQ-RCA the last column counts every incident it opens.
+
+**Where the difference with DQ-RCA comes from** (right table):
+
+| Faults | Our framework | DQ-RCA |
+|---|---|---|
+| Start on one day (n=50) | 35 | **36** |
+| Affect all data, no healthy period (n=32) | **17** | 5 |
+
+* **On faults that start suddenly the two are equal.** Our lead comes from faults that were always there. DQ-RCA compares each day with earlier days, so it is not built for those.
+* DQ-RCA is better at **missing rows** (8 of 12, ours 3) and failed runs (5 of 5, ours 4). We are ahead on duplicates (9 of 10 against 4), bad values (8 of 11 against 5) and
+  filters (5 of 7 against 2).
+* They find different faults: both 28, only ours 24, only DQ-RCA 13, neither 17. Combining day-by-day statistics with our checks could reach more.
+* All 10 of its alarms on healthy pipelines are real changes in business volume (5 drops, 5 rises). Reporting those is what a monitoring system is for, and it raised
+  none on the 12 healthy cases without such a change.
+
+**What the AI rows show:** for both models, the evidence of our agents gives more right tables than the raw files (47 against 34, 41 against 12). Small models rarely
+say that nothing is wrong. Our rules without a model score higher than any of the AI rows.
+
+Limits:
+
+* **DQ-RCA's cause scores are not its real strength.** Its authors evaluated it with Claude Haiku; we used 3B local models. Compare the "right table" column, which does not depend on the model.
+* DQ-RCA had no history for tables without a date. In real use it would have collected that itself.
+* It never receives the user's report, and it was built to watch a pipeline continuously, not to answer one question.
+* "One simple AI call" with a large commercial model may score much higher. **This comparison does not show that our framework beats AI in general**, only these two small models.
+* We wrote suite C ourselves and knew what our own agents check. This favours our framework.
+* The crash fix of section 6.6 is active in the row "AI with our agents' evidence" but not in the row of our framework. Response times were not measured, because parts ran side by side.
+
+### 6.8 After fixing the weak spots found in 6.6 and 6.7
+
+Run on **2026-12-29**, no LLM. The agents were changed while looking at the **open** half only, then frozen (hash of all agent files `e2637e1c…`), then run **once** on
+the hidden half, of which we read totals only.
+
+| Full framework | Right table and kind, before | after | False alarms, before | after |
+|---|---|---|---|---|
+| **Hidden half** (42 faults, 12 healthy) | 23 (55%) | **24 (57%)** | 2 | **0** |
+| Open half (40 faults, 10 healthy) | 27 (68%) | 39 (98%) | 1 | 0 |
+
+**Only the hidden row says how good the system is.** The open row shows that the inspected problems are solved, nothing more.
+
+* **The fixes hardly generalise for finding faults:** one more hidden fault is right and none became wrong. The gap between 98% and 57% is overfitting to the open problems.
+* **They do generalise for healthy pipelines:** no false alarm is left in either half (3 of 22 before). With so few healthy cases this is encouraging, not proof.
+* The answers stay careful: 1 wrong table among the 42 hidden faults, 15 without an answer.
+* No regression: suites A and B 24 of 24 as before; DataTrace (section 6.5) gives the same answers as before, 27 of 47 located and 0 false alarms on 11 healthy pipelines.
+* On the hidden half the framework names the right table in 26 of 42 faults, DQ-RCA in 21, with 0 against 6 alarms on the 12 healthy pipelines. The limits of section 6.7 apply.
+
+What was changed: the main path follows the fact table instead of a lookup table; sources beside the main path are profiled too; gaps in running row numbers separate lost
+rows from a quiet day; new checks for days without rows, missing entries in a joined table, condition values that no longer arrive, a sort order or an average that contradicts
+the model's description, and reports that are wrong by a round factor. Still not found in the open half: two prices that are swapped, which needs the meaning of the columns.
+
+Limits:
+
+* While reading the code during the fixes we displayed the definitions of 4 hidden faults by mistake. They were not used. Without them: 22 of 38 before, **23 of 38** after.
+* The hidden half has now been used twice. It must not guide further changes; another round of improvement needs new problems.
+* The row-number check works well here because our generator numbers rows without gaps. Real systems skip numbers for other reasons; then the check does not apply.
+* Only the full framework and graph-only (unchanged: 24 of 82) were rerun. Sections 6.6 and 6.7 show the earlier version of the agents.
