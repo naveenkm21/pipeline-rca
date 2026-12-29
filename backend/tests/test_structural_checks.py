@@ -6,6 +6,7 @@ import pytest
 
 from app.agents.change_investigation import is_overdue, notable_volume_change
 from app.agents.context import PipelineContext, null_emitter
+from app.agents.hypothesis_testing import _numbers_lost
 from app.agents.structural_checks import check_structure
 from app.graph.lineage import LineageBuilder
 from app.sqlsafety.executor import ReadOnlyExecutor
@@ -16,9 +17,9 @@ CUSTOMERS = "SELECT i AS customer_id, 'c' || i AS full_name FROM range(1, 8) t(i
 
 @pytest.fixture
 def check(tmp_path):
-    def go(raw: dict, models: dict, dq=(), failed=(), docs=None):
+    def go(raw: dict, models: dict, dq=(), failed=(), docs=None, si=None, day=None, measures=None):
         """raw: table -> SQL that creates it. models: name -> SQL, in build order. A model that cannot be built is left out."""
-        path = tmp_path / "w.duckdb"
+        path = tmp_path / f"w{len(list(tmp_path.iterdir()))}.duckdb"
         lineage = LineageBuilder()
         with duckdb.connect(str(path)) as con:
             for name, sql in {**raw, **models}.items():
@@ -38,7 +39,7 @@ def check(tmp_path):
         findings = [{"id": f"D{i}", "finding_type": "dq_failure", "asset_key": a, "source": {"ref": t}, "detail": ""} for i, (a, t) in enumerate(dq)]
         findings += [{"id": f"R{i}", "finding_type": "run_failure", "asset_key": a, "source": {}, "detail": m} for i, (a, m) in enumerate(failed)]
         assert built
-        out = check_structure(ctx, {"candidate_assets": list(ctx.graph.nodes)}, findings, null_emitter)
+        out = check_structure(ctx, {"candidate_assets": list(ctx.graph.nodes)}, findings, null_emitter, si, day, measures)
         assert all(r.validation_status == "accepted" and not r.error for r in ctx.executor.records)
         return [(f["asset_key"], f["category_hint"], f["data"]["status"]) for f in out]
     return go
@@ -62,8 +63,20 @@ def test_join_without_partner_is_followed_to_the_empty_key(check):
     assert check(raw, LEFT_JOIN, dq=[("fct", "fct__full_name_not_null")]) == [("raw_orders", "data_quality", "confirmed")]
 
 
-def test_partner_that_does_not_exist_is_not_claimed_as_proof(check):
+def test_few_values_used_by_many_rows_mean_that_the_joined_table_lacks_entries(check):
     raw = {"raw_customers": CUSTOMERS + " WHERE i < 6", "raw_orders": ORDERS}
+    assert check(raw, LEFT_JOIN, dq=[("fct", "fct__full_name_not_null")]) == [("raw_customers", "missing_data", "confirmed")]
+
+
+def test_missing_entries_are_followed_to_the_table_that_lost_them(check):
+    raw = {"raw_people": "SELECT i AS customer_id, i % 3 AS city_id FROM range(1, 8) t(i)", "raw_cities": "SELECT i AS city_id, 'x' AS city FROM range(1, 3) t(i)", "raw_orders": ORDERS}
+    models = {"dim_customers": "SELECT p.customer_id, c.city FROM raw_people p JOIN raw_cities c ON p.city_id = c.city_id",
+              "fct": "SELECT o.order_id, d.city FROM raw_orders o LEFT JOIN dim_customers d ON o.customer_id = d.customer_id"}
+    assert check(raw, models, dq=[("fct", "not_null_fct_city")]) == [("raw_cities", "missing_data", "confirmed")]
+
+
+def test_scattered_values_without_partner_are_not_claimed_as_proof(check):
+    raw = {"raw_customers": CUSTOMERS, "raw_orders": "SELECT * REPLACE (CASE WHEN order_id < 6 THEN 900 + order_id ELSE customer_id END AS customer_id) FROM (" + ORDERS + ")"}
     assert check(raw, LEFT_JOIN, dq=[("fct", "fct__full_name_not_null")]) == [("fct", "join_change", "inconclusive")]
 
 
@@ -113,6 +126,71 @@ def test_date_filter_that_contradicts_the_description(check):
     models = {"stg_orders": "SELECT * FROM raw_orders WHERE order_date >= DATE '2024-01-15'"}
     assert check({"raw_orders": ORDERS}, models, docs={"stg_orders": "Orders in 2024."}) == [("stg_orders", "filter_change", "confirmed")]
     assert check({"raw_x": ORDERS}, {"stg_x": "SELECT * FROM raw_x WHERE order_date >= DATE '2024-01-15'"}, docs={"stg_x": "Recent orders."}) == []
+
+
+VISITS = "SELECT i AS visit_id, i % 9 AS ticket_id, TIMESTAMP '2024-01-01' + INTERVAL (i) HOUR AS seen_at, 2.0 AS cost FROM range(0, 480) t(i)"  # 24 rows a day, 20 days
+DAY = dt.date(2024, 1, 20)
+
+
+def test_sort_order_that_contradicts_the_description(check):
+    sql = "SELECT * FROM raw_visits QUALIFY ROW_NUMBER() OVER (PARTITION BY ticket_id ORDER BY seen_at {}) = 1"
+    for order, text, bad in [("ASC", "The latest visit of a ticket.", True), ("DESC", "The latest visit of a ticket.", False), ("ASC", "First visit.", False),
+                             ("DESC", "First visit.", True), ("ASC", "One visit per ticket.", False)]:
+        assert check({"raw_visits": VISITS}, {"m": sql.format(order)}, docs={"m": text}) == ([("m", "transformation_logic", "confirmed")] if bad else []), (order, text)
+
+
+def test_average_that_is_reported_as_a_total(check):
+    sql = "SELECT ticket_id, AVG(cost) AS {} FROM raw_visits GROUP BY ticket_id"
+    for col, text, bad in [("costs", "Costs per ticket.", True), ("costs", "Average costs per ticket.", False), ("cost_level", "Costs per ticket.", False)]:
+        assert check({"raw_visits": VISITS}, {"m": sql.format(col)}, docs={"m": text}, measures={"m": col}) == ([("m", "aggregation_change", "confirmed")] if bad else [])
+
+
+STATES = VISITS.replace("2.0 AS cost", "CASE WHEN i % 4 = 0 THEN {} ELSE 'open' END AS state")
+
+
+@pytest.mark.parametrize("value, bad", [
+    ("CASE WHEN i >= 456 THEN 'void' ELSE 'closed' END", True),    # another code since the last day
+    ("'Closed '", False),                                          # only written differently; the model repairs it
+    ("'closd'", True),                                             # never matches, but something very similar is there
+    ("CASE WHEN i >= 456 THEN 'open' ELSE 'closed' END", False),   # nothing new appears, it may simply not have happened
+    ("'paused'", False)])
+def test_condition_value_that_no_longer_arrives(check, value, bad):
+    models = {"stg_visits": "SELECT visit_id, seen_at, LOWER(TRIM(state)) AS state FROM raw_visits", "m": "SELECT visit_id FROM stg_visits WHERE state <> 'closed'"}
+    assert check({"raw_visits": STATES.format(value)}, models, day=DAY) == ([("raw_visits", "data_quality", "confirmed")] if bad else [])
+
+
+@pytest.mark.parametrize("where, bad", [
+    ("CAST(seen_at AS DATE) BETWEEN DATE '2024-01-09' AND DATE '2024-01-11'", True),
+    ("CAST(seen_at AS DATE) = DATE '2024-01-10'", False),          # a single day can be a holiday
+    ("dayofweek(seen_at) IN (0, 6)", False)])                      # closed at weekends
+def test_days_without_rows(check, where, bad):
+    raw = {"raw_visits": f"SELECT * FROM ({VISITS}) WHERE NOT ({where})"}
+    assert check(raw, {"m": "SELECT visit_id FROM raw_visits"}, day=DAY) == ([("raw_visits", "missing_data", "confirmed")] if bad else [])
+
+
+def test_days_without_rows_do_not_explain_a_change_on_one_day(check):
+    raw = {"raw_visits": f"SELECT * FROM ({VISITS}) WHERE NOT (CAST(seen_at AS DATE) BETWEEN DATE '2024-01-09' AND DATE '2024-01-11')"}
+    assert check(raw, {"m": "SELECT visit_id FROM raw_visits"}, day=DAY, si={"period_start": "2024-01-19"}) == []
+
+
+@pytest.mark.parametrize("sql, pct, found", [
+    ("cost / 100.0", -99, [("m", "transformation_logic", "confirmed")]), ("cost", 9900, [("raw_visits", "schema_change", "confirmed")]),
+    ("cost / 60.0", -99, []), ("cost", -30, []), ("cost / 100.0", None, [])])
+def test_report_that_is_wrong_by_a_round_factor(check, sql, pct, found):
+    out = check({"raw_visits": VISITS}, {"m": f"SELECT visit_id, {sql} AS cost FROM raw_visits"}, day=DAY, si={"reported_change_pct": pct}, measures={"m": "cost", "raw_visits": "cost"})
+    assert out == found
+
+
+@pytest.mark.parametrize("keep, key, lost", [("i % 2 = 0 OR i < 456", "i", 0.5), ("i < 468", "i", 0.0), ("i < 468", "hash(i) % 1000000", None)])
+def test_lost_rows_leave_gaps_in_the_numbers_but_a_quiet_day_does_not(tmp_path, keep, key, lost):
+    path = tmp_path / "w.duckdb"
+    with duckdb.connect(str(path)) as con:
+        con.execute(f"CREATE TABLE raw_visits AS SELECT CAST({key} AS BIGINT) AS visit_id, TIMESTAMP '2024-01-01' + INTERVAL (i) HOUR AS seen_at FROM range(0, 480) t(i) WHERE {keep}")
+    lineage = LineageBuilder()
+    lineage.add_asset("raw_visits", "manual", asset_type="source")
+    ctx = PipelineContext(name="t", graph=lineage.build(), executor=ReadOnlyExecutor(path))
+    got = _numbers_lost(ctx, "raw_visits", DAY, lambda sql, purpose: ctx.executor.run(sql, purpose=purpose, agent="t"))
+    assert got == (None if lost is None else pytest.approx(lost, abs=0.05))
 
 
 # ---------------------------------------------------------------- healthy pipelines that look suspicious

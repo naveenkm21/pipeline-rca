@@ -42,7 +42,11 @@ def discover(ctx: PipelineContext, si: dict, config: InvestigationConfig, emit: 
         """How many assets on the path carry the metric's own column (a lookup-table path loses it at the join)."""
         return len(ctx.measure_chain(metric_asset, metric_column, p)) if metric_column and metric_asset in p else 0
 
-    primary = max(through_metric, key=lambda p: (flow(p), len(p))) if through_metric else [target]
+    def dated(p: list[str]) -> int:
+        """Assets with a date: when a figure mixes a fact and a lookup column, the facts are the main path."""
+        return sum(1 for a in p if ctx.date_column(a))
+
+    primary = max(through_metric, key=lambda p: (flow(p), dated(p), len(p))) if through_metric else [target]
     candidates = sorted(a for a in distances if g.nodes[a].get("asset_type") != "dashboard")
     impact = sorted({d for a in distances for d in downstream_impact(g, a)} - set(distances))
     emit(NAME, "log", {"message": f"Target {target}: {len(candidates)} upstream assets, {len(paths)} source paths"})

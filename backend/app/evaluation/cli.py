@@ -12,6 +12,7 @@ import platform
 import time
 from pathlib import Path
 
+from app.evaluation import suite_c
 from app.evaluation.runner import ALL_MODES, LLM_MODES, run_experiment, summarise
 from app.evaluation.scenarios import catalog
 from app.llm.provider import get_llm
@@ -21,7 +22,8 @@ from app.retrieval.embeddings import get_embedder
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--modes", default="all")
-    ap.add_argument("--scenarios", default="all", help="all | suite:A | suite:B | comma-separated ids")
+    ap.add_argument("--scenarios", default="all", help="all (= A and B) | suite:A | suite:B | suite:C | suite:C-hidden | comma-separated ids")
+    ap.add_argument("--part", default="1/1", help="i/n: run every n-th scenario, to split a long run")
     ap.add_argument("--llm", action="store_true", help="use the configured LLM provider")
     ap.add_argument("--models", default=None, help="comma-separated models to compare on the configured provider (implies --llm)")
     ap.add_argument("--out", default=None)
@@ -33,9 +35,11 @@ def main() -> None:
     if a.scenarios == "all":
         sids = [s.id for s in specs]
     elif a.scenarios.startswith("suite:"):
-        sids = [s.id for s in specs if s.suite == a.scenarios.split(":", 1)[1]]
+        sids = [s.id for s in specs + suite_c.catalog() if s.suite == a.scenarios.split(":", 1)[1]]
     else:
         sids = a.scenarios.split(",")
+    i, n = map(int, a.part.split("/"))
+    sids = sids[i - 1::n]
     emb = get_embedder()
     llms = [get_llm({"model": m}) for m in models] if models else [get_llm()] if use_llm else []
     if use_llm and not all(c.enabled for c in llms):

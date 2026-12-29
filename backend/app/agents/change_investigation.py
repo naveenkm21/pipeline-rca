@@ -20,6 +20,8 @@ import math
 import re
 import statistics
 
+import networkx as nx
+
 from app.agents.context import Emitter, InvestigationConfig, PipelineContext, make_finding, parse_date, ratio
 from app.agents.structural_checks import check_structure
 from app.graph.lineage import LineageBuilder
@@ -164,12 +166,17 @@ def investigate(ctx: PipelineContext, si: dict, dep: dict, config: Investigation
         if dep.get("enabled") and path:
             onset = _locate_onset(path, profiles, si)
             if onset:
+                side = _side_source_onset(ctx, candidates - set(path), path, onset["data"]["onset"], D, profiles, emit)
+                if side:
+                    examined.add(side["asset"])
+                    findings.extend(_profile_findings(side["asset"], side))
+                    onset = _side_onset_finding(onset, side)
                 findings.append(onset)
     emit(NAME, "log", {"message": f"Profiled {len(profiles)} assets with read-only queries"})
 
     # ---------------------------------------------------------------- checks without history or dates
     if ctx.executor and ctx.executor.available:
-        findings.extend(check_structure(ctx, dep, findings, emit))
+        findings.extend(check_structure(ctx, dep, findings, emit, si, D, measure_chain))
 
     # ---------------------------------------------------------------- retrieval
     retrieved: list[dict] = []
@@ -196,6 +203,29 @@ def investigate(ctx: PipelineContext, si: dict, dep: dict, config: Investigation
                                       f"{'on' if distances else 'off'}); {flagged} flagged as instruction-like (treated as data)"})
     return {"findings": findings, "profiles": profiles, "measure_chain": measure_chain, "retrieved": retrieved,
             "assets_examined": sorted(examined), "analysis_date": D.isoformat()}
+
+
+def _side_source_onset(ctx: PipelineContext, others: set[str], path: list[str], onset: str | None, D: dt.date,
+                       profiles: dict[str, dict], emit: Emitter) -> dict | None:
+    """A source beside the main path whose row count changed that day, when the main source itself is normal."""
+    if onset == path[0]:
+        return None
+    changed = []
+    for key in sorted(others & nx.ancestors(ctx.graph, onset) if onset else others):
+        if ctx.graph.in_degree(key) or not ctx.in_warehouse(key):
+            continue
+        p = _profile_asset(ctx, key, D, None, emit)
+        if p:
+            profiles[key] = p
+            if p["present_today"] and p["rows_ratio"] is not None and notable_volume_change(p["rows_today"], p["rows_baseline"]):
+                changed.append(p)
+    return max(changed, key=lambda p: abs(p["rows_ratio"] - 1)) if changed else None
+
+
+def _side_onset_finding(onset: dict, p: dict) -> dict:
+    states = [{"asset": p["asset"], "deviates": True, "rows_ratio": p["rows_ratio"], "measure_ratio": None, "present_today": True}, *onset["data"]["states"]]
+    return make_finding(NAME, "anomaly_onset", f"Anomaly first appears at {p['asset']}, a source beside the main path", severity="high", asset_key=p["asset"],
+                        evidence_id=f"profile:{p['asset']}", source=onset["source"], data={**onset["data"], "onset": p["asset"], "states": states})
 
 
 def _latest_commit_day(ctx: PipelineContext) -> dt.date | None:
@@ -331,7 +361,8 @@ def _profile_asset(ctx: PipelineContext, key: str, D: dt.date, measure: str | No
     today = rows.get(D.isoformat())
     base_rows = [r for d, r in rows.items() if d < D.isoformat()]
     med_n = statistics.median([r[1] for r in base_rows]) if base_rows else None
-    med_m = statistics.median([float(r[2]) for r in base_rows if r[2] is not None]) if measure and base_rows else None
+    values = [float(r[2]) for r in base_rows if measure and r[2] is not None]  # empty when the column holds no value at all
+    med_m = statistics.median(values) if values else None
     prof = {"asset": key, "date_column": dc, "measure": measure, "date": D.isoformat(),
             "rows_today": today[1] if today else 0, "rows_baseline": med_n,
             "measure_today": float(today[2]) if today and measure and today[2] is not None else None,

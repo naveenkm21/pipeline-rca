@@ -303,7 +303,13 @@ def _validate(ctx: PipelineContext, h: dict, by_id: dict, inv: dict, si: dict, D
         if rr is None:
             _set(h, "inconclusive", f"no usable daily volume for {a}")
         elif rr < 0.85 and notable_volume_change(p["rows_today"], p["rows_baseline"]):
-            _set(h, "confirmed", f"{a} has {p['rows_today']} rows on {D} vs median {p['rows_baseline']:.0f} ({(rr - 1) * 100:+.1f}%)")
+            text = f"{a} has {p['rows_today']} rows on {D} vs median {p['rows_baseline']:.0f} ({(rr - 1) * 100:+.1f}%)"
+            lost = _numbers_lost(ctx, a, D, run)
+            logged = any(s["kind"] in ("log", "dq_test") for s in h["supporting"])
+            if lost is not None and lost < 0.05 and not logged:
+                _set(h, "inconclusive", f"{text}, but its row numbers have no gaps, so nothing shows that rows were lost; fewer events may really have happened")
+            else:
+                _set(h, "confirmed", text + (f"; {lost:.0%} of its usual row numbers are missing" if lost is not None and lost >= 0.05 else ""))
             h["explained_fraction"] = _explained(_rel(p), rel_obs)
         else:
             _set(h, "refuted", f"{a} row volume on {D} is normal (ratio {rr:.2f})")
@@ -401,6 +407,26 @@ def _profile(ctx: PipelineContext, inv: dict, a: str, D: dt.date, run) -> dict |
     today = rows.get(str(D), 0)
     return {"rows_today": today, "rows_baseline": med, "rows_ratio": today / med if med else None,
             "measure_ratio": None, "measure": None}
+
+
+def _numbers_lost(ctx: PipelineContext, a: str, D: dt.date, run) -> float | None:
+    """Share of running row numbers that are missing on day D compared with the days before.
+
+    Rows that get lost after they were numbered leave gaps, a quiet day does not. None when the numbers are not a steady sequence.
+    """
+    key, dc = ctx.unique_key(a), ctx.date_column(a)
+    if not key or not dc or key not in ctx.columns(a):
+        return None
+    rec = run(f"SELECT CAST(CAST({dc} AS DATE) AS VARCHAR) AS d, COUNT(DISTINCT {key}) AS n, MAX({key}) - MIN({key}) + 1 AS span FROM {a} "
+              f"WHERE CAST({dc} AS DATE) BETWEEN DATE '{D - dt.timedelta(days=7)}' AND DATE '{D}' GROUP BY 1 ORDER BY 1",
+              f"Look for gaps in the row numbers of {a}")
+    if not rec.ok:
+        return None
+    filled = {r[0]: r[1] / float(r[2]) for r in rec.rows if r[2]}
+    today, before = filled.pop(str(D), None), sorted(filled.values())
+    if today is None or len(before) < 3 or before[-1] > before[0] * 1.1:
+        return None
+    return max(0.0, 1 - today / before[len(before) // 2])
 
 
 def _rel(p: dict | None) -> float | None:

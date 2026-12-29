@@ -103,7 +103,7 @@ The idea of using lineage to find the cause of a data problem is not new, and th
 * **US 12,189,608 B2** (2025) correlates earlier events with data warehouse anomalies to identify the cause.
 * **[DQ-RCA](https://github.com/autopost/dq-rca)** (open source, not peer reviewed) combines deterministic detection, lineage, LangGraph
   agents and read-only evidence tools. Its README reports 15–17 of 18 injected faults found and no false alarms. **It is very
-  similar to our system** and should be studied, and if possible run as a baseline.
+  similar to our system**. We ran it as a baseline: see [EVALUATION.md, section 6.7](EVALUATION.md#67-comparison-with-a-simple-ai-call-and-with-dq-rca).
 
 ## 9. Research gap
 
