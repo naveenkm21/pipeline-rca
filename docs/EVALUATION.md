@@ -72,6 +72,14 @@ also contains an untrusted vendor note with a prompt-injection attempt.
 * The architecture is open to a larger benchmark: add a `ScenarioSpec` or load external bundles through
   `bundle_from_directory` with the same `ground_truth.json` schema.
 
+**Check of the problems.** An internal, tool-assisted consistency check on 2026-12-29 read all 104 descriptions and led to five corrections. It is **not** an independent human
+review. The authors' own check of 20 randomly drawn problems (`docs/Problem_Review_Short.xlsx`) is still open.
+
+* One invoicing problem was wrong: its SQL did more than its description said, and its effect was hidden by chance. It has a new fault (the exchange rate is added on top of the amount).
+* Four reports said "100% lower" or "103% lower". They now say that the figure is almost zero or negative.
+
+The other 99 problems are unchanged (compared file by file and table by table). **The results in sections 6.6 to 6.8 were measured before these corrections.**
+
 ## 3. Compared methods
 
 | Mode | Description |

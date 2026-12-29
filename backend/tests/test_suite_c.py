@@ -1,5 +1,6 @@
 """The 104 problems of suite C: they must be valid, repeatable, and must not give the answer away."""
 import json
+import random
 
 import pytest
 
@@ -61,3 +62,11 @@ def test_a_fault_nobody_can_notice_is_refused(tmp_path, monkeypatch):
     monkeypatch.setitem(suite_c.FAULTS, "telecom", [weak])
     with pytest.raises(ValueError, match="cannot be noticed"):
         suite_c.build(suite_c.catalog()[0], tmp_path / "x")
+
+
+@pytest.mark.parametrize("change, words", [(-99.0, "about 99% lower than"), (-99.7, "almost zero"), (-103.4, "negative"), (31.0, "about 31% higher than")])
+def test_a_report_about_the_total_is_worded_like_a_person_would(change, words):
+    pipe = suite_c.PIPES["library"]
+    fault = next(f for f in suite_c.FAULTS["library"] if f.id == "average_fine")
+    text = suite_c._incident(pipe, fault, change, False, random.Random(1))["description"]
+    assert words in text and "100%" not in text and "103%" not in text

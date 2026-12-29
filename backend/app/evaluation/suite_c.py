@@ -489,7 +489,7 @@ FAULTS: dict[str, list[Fault]] = {
         _sql("rate_day_ignored", "join_change", "fct_invoices", " and i.issued_on = f.rate_date", "", "The day is missing from the exchange rate join"),
         _sql("average_amount", "aggregation_change", "agg_daily_invoiced", "sum(amount_eur)", "avg(amount_eur)", "Average instead of sum", False, False),
         _sql("tax_included", "transformation_logic", "stg_invoices", "net_amount as amount", "net_amount + tax_amount as amount", "Tax is included in the amount", False, False),
-        _sql("rate_ignored", "transformation_logic", "fct_invoices", "i.amount * f.rate_to_eur", "i.amount * f.rate_to_eur * f.rate_to_eur * 0.8", "The exchange rate is applied twice"),
+        _sql("rate_on_top", "transformation_logic", "fct_invoices", "i.amount * f.rate_to_eur", "i.amount * (1 + f.rate_to_eur)", "The exchange rate is added on top of the amount, like a surcharge"),
         _sql("rate_renamed", "schema_change", "stg_fx_rates", "    rate_to_eur\n", "    rate_to_eur as eur_rate\n", "A column was renamed and the next model cannot be built", True, False),
         _raw("partial_load", "missing_data", "raw_invoices", "drop", 0.4, title="Part of the invoices of the day was not loaded", history=False),
         _raw("amount_in_cents", "schema_change", "raw_invoices", "scale", "net_amount", 100, title="The source sends amounts in cents"),
@@ -680,7 +680,10 @@ def _incident(pipe: Pipe, fault: Fault, change: float | None, stale: bool, rng: 
         text = f"{m} {word} by {abs(change):.0f}% on {when} compared with the day before. Nobody in the business can explain it."
     else:
         side = "lower" if change < 0 else "higher"
-        title, text = f"{m} too {'low' if change < 0 else 'high'}", f"{m} in the report is about {abs(change):.0f}% {side} than the figures finance keeps on its own."
+        size = f"about {abs(change):.0f}% {side} than"
+        if change < -99.4:  # nobody writes "100% lower" or "103% lower"
+            size = "almost zero, far below" if change >= -100 else "negative, far below"
+        title, text = f"{m} too {'low' if change < 0 else 'high'}", f"{m} in the report is {size} the figures finance keeps on its own."
     return {"title": title, "description": text, "metric": m, "period_start": (pipe.day - dt.timedelta(days=1)).isoformat() if dated else None,
             "period_end": pipe.day.isoformat()}  # always given: without a date a method would compare with the day the test is run
 
