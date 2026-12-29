@@ -21,6 +21,7 @@ these numbers with its leaderboard.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import logging
 import re
@@ -28,6 +29,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -66,6 +68,25 @@ class CachedEmbedder(Embedder):
 
 # ============================================================================ loading
 
+def add_lifted_projects(repo: Path, schema_files: list[Path]) -> tuple[str, ...]:
+    """Register the environments that DataTrace generates from BIRD-CRITIC schemas (MIT, downloaded separately)."""
+    load_tasks(repo, ())  # makes the benchmark importable
+    if importlib.util.find_spec("openai") is None:  # run_bird imports it at the top, but choosing the schemas never calls it
+        sys.modules.setdefault("openai", SimpleNamespace(OpenAI=None))
+    from pilot.convert_bird import build_warehouse_case
+    from pilot.registry import PROJECTS as REG
+    from pilot.run_bird import pick_distinct_dbs
+    names = []
+    for name, ddl, _ in pick_distinct_dbs(1000, tuple(str(f) for f in schema_files), rich=True):
+        REG[name] = (lambda ddl=ddl, name=name: build_warehouse_case(ddl, name)[0], lambda ddl=ddl, name=name: build_warehouse_case(ddl, name)[1])
+        names.append(name)
+    return tuple(names)
+
+
+def reference_category(fault) -> str:
+    return CATEGORY_OF.get(fault.operator) or CATEGORY_OF[fault.answer_operator]
+
+
 def load_tasks(repo: Path, projects: tuple[str, ...] = PROJECTS) -> list:
     src = str(repo / "src")
     if src not in sys.path:
@@ -78,6 +99,19 @@ def load_tasks(repo: Path, projects: tuple[str, ...] = PROJECTS) -> list:
         build, faults = REG[name]
         green = build()
         out += [make_task(green, f, f"{name}::{f.operator}") for f in faults()]
+    return out
+
+
+def healthy_tasks(repo: Path, projects: tuple[str, ...] = PROJECTS) -> list:
+    """The same pipelines with nothing broken: one vague complaint per tested model. The right answer is "no fault"."""
+    load_tasks(repo, ())  # makes the benchmark importable
+    from pilot.registry import PROJECTS as REG
+    out = []
+    for name in projects:
+        green = REG[name][0]()
+        out += [SimpleNamespace(task_id=f"{name}::healthy_{m}", green=green, faulted=green, fault=None, symptom_type="healthy",
+                                symptom_nodes=[f"model:{m}"], symptom_text=[f"The figures in {m} look wrong."])
+                for m in dict.fromkeys(t.model for t in green.tests)]
     return out
 
 
@@ -199,10 +233,12 @@ def predict(ctx: PipelineContext, incident: dict, env, mode: str, llm: LLMClient
 
 
 def score(task, pred_asset: str | None, pred_category: str | None) -> dict:
+    if task.fault is None:
+        return {"node_exact": False, "located": False, "category": False, "no_answer": pred_asset is None}
     kind, _, name = task.fault.injected_node.partition(":")
     located = pred_asset == reference_asset(task)
     return {"node_exact": kind in ("table", "model") and pred_asset == name, "located": located,
-            "category": located and pred_category == CATEGORY_OF[task.fault.operator], "no_answer": pred_asset is None}
+            "category": located and pred_category == reference_category(task.fault), "no_answer": pred_asset is None}
 
 
 def summarise(runs: list[dict]) -> dict:
@@ -217,14 +253,14 @@ def summarise(runs: list[dict]) -> dict:
 
 
 def run(repo: Path, modes: list[str], models: list[str], embedder: Embedder, progress=None,
-        only: list[str] | None = None) -> list[dict]:
+        only: list[str] | None = None, projects: tuple[str, ...] = PROJECTS, healthy: bool = False) -> list[dict]:
     unknown = set(modes) - set(MODEL_FREE) - set(WITH_MODEL)
     if unknown:
         raise ValueError(f"unknown modes: {sorted(unknown)}")
     if any(m in WITH_MODEL for m in modes) and not models:
         raise ValueError("the llm_* modes need --models")
     from importlib import import_module
-    tasks = [t for t in load_tasks(repo) if not only or t.task_id in only]
+    tasks = [t for t in (healthy_tasks if healthy else load_tasks)(repo, projects) if not only or t.task_id in only]
     environment = import_module("pilot.env").Environment
     batches = [(None, [m for m in modes if m in MODEL_FREE])] + [(x, [m for m in modes if m in WITH_MODEL]) for x in models]
     embedder = CachedEmbedder(embedder)
@@ -249,7 +285,8 @@ def run(repo: Path, modes: list[str], models: list[str], embedder: Embedder, pro
             for task, env, incident, ctx in ready:
                 for mode in batch:
                     rec = {"task": task.task_id, "mode": mode, "model": model, "symptom_type": task.symptom_type,
-                           "reference": task.fault.injected_node, "reference_category": CATEGORY_OF[task.fault.operator]}
+                           "reference": task.fault.injected_node if task.fault else None,
+                           "reference_category": reference_category(task.fault) if task.fault else None}
                     t0 = time.perf_counter()
                     try:
                         ctx.llm = client
@@ -273,6 +310,10 @@ def main() -> None:
     ap.add_argument("--modes", default=None)
     ap.add_argument("--models", default="")
     ap.add_argument("--tasks", default="", help="comma-separated task ids, for example ecom::null_injection")
+    ap.add_argument("--projects", default=",".join(PROJECTS))
+    ap.add_argument("--bird-schemas", default="", help="comma-separated BIRD-CRITIC *_schema.jsonl files: use the environments lifted from them instead")
+    ap.add_argument("--part", default="1/1", help="run one part of the lifted environments, for example 2/3")
+    ap.add_argument("--healthy", action="store_true", help="run on the unbroken pipelines; every named asset is a false alarm")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
     models = [m.strip() for m in a.models.split(",") if m.strip()]
@@ -289,11 +330,17 @@ def main() -> None:
                 f.write(json.dumps(r, default=str) + "\n")
         print(f"{r['task']:<36}{r['mode']:<12}{r['model'] or '':<22}{r.get('pred_asset')!s:<24}{r.get('error') or r['scores']}", flush=True)
 
-    runs = run(a.repo, modes, models, emb, progress, [t for t in a.tasks.split(",") if t])
+    projects = tuple(a.projects.split(","))
+    if a.bird_schemas:
+        i, n = map(int, a.part.split("/"))
+        projects = add_lifted_projects(a.repo, [Path(f) for f in a.bird_schemas.split(",")])[i - 1::n]
+        print(f"environments: {', '.join(projects)}", flush=True)
+    runs = run(a.repo, modes, models, emb, progress, [t for t in a.tasks.split(",") if t],
+               projects, a.healthy)
     summary = summarise(runs)
     print(json.dumps(summary, indent=1))
     if a.out:
-        a.out.write_text(json.dumps({"embedder": emb.name, "summary": summary, "runs": runs}, indent=1, default=str), encoding="utf-8")
+        a.out.write_text(json.dumps({"embedder": emb.name, "environments": projects, "summary": summary, "runs": runs}, indent=1, default=str), encoding="utf-8")
         partial.unlink(missing_ok=True)
 
 

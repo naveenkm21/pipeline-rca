@@ -128,6 +128,8 @@ An *inconclusive* answer on a fault scenario is counted as incorrect but **not**
   ```
   python -m app.evaluation.datatrace --repo <path> --out data/experiments/datatrace.json
   python -m app.evaluation.datatrace --repo <path> --modes llm_rag,llm_agents,llm_direct --models qwen2.5:3b-instruct
+  python -m app.evaluation.datatrace --repo <path> --healthy          # nothing is broken; every named asset is a false alarm
+  python -m app.evaluation.datatrace --repo <path> --bird-schemas flash_schema.jsonl,open_schema.jsonl   # the 11 lifted environments
   ```
 Record the environment the run reports (embedder, LLM, Python, platform) with every result table.
 
@@ -251,3 +253,58 @@ Limits of this trial:
 * 21 tasks on three small projects, one run each. Differences of one task mean nothing. Two of the 189 model calls timed out while a
   model was loading and were repeated.
 * **These 21 tasks have now been inspected.** Later improvements must be judged on tasks that were not used to design them.
+
+### 6.5 After improving the agents: a test on unseen problems
+
+Run on **2026-12-29**, no language model. The trial in 6.4 led to three changes: tables that do not receive rows every day are no longer
+called stale, failed tests and builds are traced to their origin, and general checks find some faults without code history
+(`backend/app/agents/structural_checks.py`).
+
+**The unseen set.** DataTrace generates 11 more environments from BIRD-CRITIC database schemas (MIT licence). We had not opened their
+problems while designing the changes. The agent code was finished and hashed (`23358718c9ee...`) before the schemas were downloaded. The set has 47 faults.
+DataTrace's own rules reject 12 of them because the planted fault has no visible effect, which leaves 35. We added the 11 pipelines
+with nothing broken.
+
+| Method, first and only run before any inspection | Located (n=35) | Wrong answer | No answer | Located, all 47 | False alarms, healthy (n=11) |
+|---|---|---|---|---|---|
+| Always blame the table where the problem was noticed | 0 | 35 | 0 | 0 | 11 |
+| Hybrid RAG | 0 | 35 | 0 | 0 | 11 |
+| Graph-only | 0 | 28 | 7 | 0 | 0 |
+| Full framework before the changes | 0 | 0 | 35 | 0 | 0 |
+| **Full framework after the changes** | **21** | **11** | **3** | **21** | **0** |
+
+The fault category was also right in all 21. On the 12 rejected faults the framework gave no answer.
+
+| Fault type | Located (n=35) |
+|---|---|
+| Repeated keys in a source table | 11 of 11 |
+| Wrong join key | 9 of 9 |
+| Renamed column | 1 of 1 |
+| Empty values in a source table | 0 of 11 |
+| Date filter that drops valid rows | 0 of 3 |
+
+**All 11 wrong answers were one mistake, made with confidence.** An empty join key further upstream left rows without a partner, and the framework
+blamed the join. We corrected this and made claims about joins stricter: a join is blamed only if a better key is measured. Six of the nine
+join answers above did not meet that standard, so part of the 21 rests on weak evidence.
+
+**After that correction** the framework locates 27 of the 35, with 1 wrong answer, 7 without an answer and 0 false alarms on 11 healthy pipelines.
+**This is a development result, not an unseen one**, because we had read these problems before the correction. Quote 21 of 35 as the unseen result.
+
+Checks on sets used during development, with the final code:
+
+| Set | Before | After |
+|---|---|---|
+| DataTrace, 21 faults of section 6.4 | 2 | 18 |
+| DataTrace, 6 healthy pipelines of the same projects | not run | 0 false alarms |
+| Our own 24 scenarios, full framework | 24 | 24 |
+| Our own 24, without correlation / without validation | 21 / 20 | 21 / 20 |
+
+Limits:
+
+* **The unseen environments are new, the fault types are not.** They come from the same fault generator as the 21 problems we studied, and one template
+  builds all 11 environments. The 35 problems are closer to 5 different situations than to 35 independent ones, so do not compute a
+  significance test over them as if they were independent.
+* 3 of the 21 development faults are still counted as wrong. DataTrace names the uniqueness rule that was switched off; we name the source table with the repeated rows.
+* Date filters are found only if the model's description states the period. Otherwise the framework gives no answer.
+* These numbers are not DataTrace's RC@1 (see 6.4). Language models were not rerun with the new evidence.
+* **All 35 problems have now been inspected.** The next change needs new problems again.
