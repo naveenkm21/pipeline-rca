@@ -6,8 +6,8 @@ Three questions, each answered with read-only queries on the current data and th
      through the SQL. A test reports where a problem was noticed, which is often not where it started.
   2. A model failed to build because a column is missing: which upstream asset stopped providing it?
   3. Nothing above explains the incident: does any model upstream break a general rule? The rules are join keys that do
-     not correspond, joins without a condition, repeated identifiers, and date filters that contradict the model's own
-     description.
+     not correspond, joins without a condition, repeated identifiers, days without any rows, condition values that no
+     longer occur in the data, and date filters, sort orders or averages that contradict the model's own description.
 
 A finding has status "confirmed" only when a query measured the effect. A match in the SQL text alone is "inconclusive".
 """
@@ -49,8 +49,9 @@ class Origin:
     path: list[str] = field(default_factory=list)  # assets followed, from the symptom to the origin
 
 
-def check_structure(ctx: PipelineContext, dep: dict, findings: list[dict], emit: Emitter) -> list[dict]:
-    c = _Checker(ctx, set(dep["candidate_assets"]), emit)
+def check_structure(ctx: PipelineContext, dep: dict, findings: list[dict], emit: Emitter, si: dict | None = None,
+                    day: dt.date | None = None, measures: dict[str, str] | None = None) -> list[dict]:
+    c = _Checker(ctx, set(dep["candidate_assets"]), emit, si or {}, day, measures or {})
     found: list[tuple[Origin, list[str]]] = []
     for f in findings:
         if f["finding_type"] == "run_failure":
@@ -86,21 +87,26 @@ def check_structure(ctx: PipelineContext, dep: dict, findings: list[dict], emit:
 
 
 class _Checker:
-    def __init__(self, ctx: PipelineContext, candidates: set[str], emit: Emitter):
+    def __init__(self, ctx: PipelineContext, candidates: set[str], emit: Emitter, si: dict, day: dt.date | None, measures: dict[str, str]):
         self.ctx, self.candidates, self.emit, self.used = ctx, candidates, emit, 0
+        self.si, self.day, self.measures = si, day, measures  # measures: the column that carries the reported figure, per asset
         self._scopes: dict[str, Scope | None] = {}
         self._rows: dict[str, list | None] = {}
 
     # ==================================================================== small helpers
     def query(self, sql: str, purpose: str) -> list | None:
         """First row of a read-only query, or None when it could not be run."""
+        rows = self.rows(sql, purpose)
+        return rows[0] if rows else None
+
+    def rows(self, sql: str, purpose: str) -> list | None:
         if sql not in self._rows:
             if self.used >= MAX_QUERIES or not (self.ctx.executor and self.ctx.executor.available):
                 return None
             self.used += 1
             rec = self.ctx.executor.run(sql, purpose=purpose, agent=NAME)
             self.emit(NAME, "query", {"purpose": purpose, "status": rec.validation_status, "rows": rec.row_count})
-            self._rows[sql] = rec.rows[0] if rec.ok and rec.rows else None
+            self._rows[sql] = rec.rows if rec.ok else None
         return self._rows[sql]
 
     def upstream(self, asset: str) -> set[str]:
@@ -217,10 +223,41 @@ class _Checker:
             o = self.trace_nulls(lt, lc, path)  # the join found no partner because its own key is empty
             if o:
                 return o
+            o = self.trace_missing_partner(lt, lc, rt, rc, path)
+            if o:
+                return o
             return Origin(asset, "join_change", f"{n} empty values of {col} first appear in {asset}, where rows of {lt} find no partner in "
                                                 f"{rt}; the data does not show whether the join or {rt} is wrong", "inconclusive", path)
         return Origin(asset, "transformation_logic", f"{n} empty values of {col} first appear in {asset}: its inputs have none, "
                                                      f"so they are created by its own logic", path=path)
+
+    def trace_missing_partner(self, lt: str, lc: str, rt: str, rc: str, seen: list[str]) -> Origin | None:
+        """The join is right when it uses the same key and most rows match. If a few key values, each used by several rows,
+        have no partner, then the joined table lacks entries: follow it upstream to where they are lost."""
+        if not _same_entity(lc, rc) or rt in seen:
+            return None
+        orphans = f'SELECT "{lc}" AS v FROM "{lt}" WHERE "{lc}" IS NOT NULL AND "{lc}" NOT IN (SELECT "{rc}" FROM "{rt}" WHERE "{rc}" IS NOT NULL)'
+        r = self.query(f'SELECT COUNT(*), COUNT(DISTINCT v) FROM ({orphans}) AS o', f"Count values of {lt}.{lc} that {rt} does not have")
+        total = self.count(lt)
+        if not r or not r[1] or r[0] < 2 * r[1] or r[0] > 0.5 * total:
+            return None
+        path = [*seen, rt]
+        text = f"{r[1]} value(s) of {lc} used by {r[0]} rows of {lt} are missing in {rt}"
+        if self.scope(rt) is None:
+            return Origin(rt, "missing_data", f"{text}, which comes from outside the pipeline", path=path)
+        for t, c in self.sources_of(self.scope(rt), rc):
+            found = self.query(f'SELECT COUNT(DISTINCT v) FROM ({orphans}) AS o WHERE v IN (SELECT "{c}" FROM "{t}")', f"Check whether {t} still has the values missing in {rt}")
+            if found and not found[0]:
+                return self.trace_missing_partner(lt, lc, t, c, path)
+        joins = self.check_joins(rt)
+        if joins:
+            joins[0].path = path
+            return joins[0]
+        for l2, k2, r2, c2 in self.join_keys(rt):
+            o = self.trace_missing_partner(l2, k2, r2, c2, path)
+            if o:
+                return o
+        return Origin(rt, "filter_change", f"{text}, although its inputs have them", "inconclusive", path)
 
     def trace_repeats(self, asset: str, col: str, seen: list[str]) -> Origin | None:
         n, _ = self.repeats(asset, col)
@@ -296,11 +333,15 @@ class _Checker:
         for a in order:
             out += self.check_joins(a)
             out += self.check_date_filter(a)
+            out += self.check_row_choice(a)
+            out += self.check_average(a)
+            out += self.check_condition_values(a)
+            out += self.check_missing_days(a)
         for a in order:
             o = self.check_identifier(a, scope)
             if o and o.asset not in {x.asset for x in out}:
                 out.append(o)
-        return out
+        return out or self.check_factor()
 
     def join_keys(self, asset: str, outer_only: bool = False) -> list[tuple[str, str, str, str]]:
         """(left table, left column, joined table, joined column) for equality joins between real tables."""
@@ -408,6 +449,147 @@ class _Checker:
                 if r and r[0]:
                     return [Origin(asset, "filter_change", f"{asset} keeps rows from {lit[1]}, but its description promises data from {start}: "
                                                            f"{r[0]} rows of {t} in between are dropped", path=[asset])]
+        return []
+
+
+    def check_row_choice(self, asset: str) -> list[Origin]:
+        """`row_number() ... order by x asc` keeps the first row, although the description promises the latest (or the reverse)."""
+        text = self.ctx.asset(asset).get("description") or ""
+        newest, oldest = (bool(re.search(rx, text, re.I)) for rx in (r"\b(latest|newest|most recent|current)\b", r"\b(first|earliest|oldest|original)\b"))
+        if newest == oldest:
+            return []
+        for s in self.selects(asset):
+            for w in s.expression.find_all(exp.Window):
+                order = w.args.get("order")
+                if not isinstance(w.this, exp.RowNumber) or not order or not order.expressions or not w.args.get("partition_by"):
+                    continue
+                first, group = order.expressions[0], w.args["partition_by"][0]
+                if bool(first.args.get("desc")) == newest or not isinstance(first.this, exp.Column) or not isinstance(group, exp.Column):
+                    continue
+                if not re.search(r"(_at|_ts|date|time|version|_on)$", first.this.name.lower()):
+                    continue
+                for src in s.sources.values():
+                    for t, c in self._leaf(src, group.name):
+                        n, _ = self.repeats(t, c)
+                        if n:
+                            kept, promised = ("first", "latest") if newest else ("latest", "first")
+                            return [Origin(asset, "transformation_logic", f"{asset} keeps the {kept} row per {group.name}, but its description promises the {promised}; "
+                                                                          f"{n} rows of {t} are affected by the choice", path=[asset])]
+        return []
+
+    def check_average(self, asset: str) -> list[Origin]:
+        """The reported figure is an average, although neither its name nor any description says so."""
+        col = self.measures.get(asset)
+        if not col or not re.search(r"(s|total|amount|revenue|sum)$|^(total|sum)", col.lower()):
+            return []
+        said = f"{col} {self.ctx.asset(asset).get('description') or ''} {self.si.get('metric') or ''}"
+        if re.search(r"\b(avg|average|mean|typical|rate|per (order|customer|item|user))|avg_|_avg", said, re.I):
+            return []
+        for s in self.selects(asset):
+            for proj in s.expression.expressions:
+                if proj.alias_or_name.lower() == col.lower() and isinstance(proj.unalias(), exp.Avg) and s.expression.args.get("group"):
+                    return [Origin(asset, "aggregation_change", f"{asset} computes {col} as an average, although its name and description promise a total", path=[asset])]
+        return []
+
+    def _origin_column(self, table: str, col: str) -> tuple[str, str]:
+        """Follow a column upstream as long as it is only passed on (or trimmed / changed in case)."""
+        for _ in range(20):
+            root = self.scope(table)
+            if root is None or not isinstance(root.expression, exp.Select):
+                break
+            proj = next((p for p in root.expression.expressions if p.alias_or_name.lower() == col.lower()), None)
+            e = proj.unalias() if proj is not None else None
+            while isinstance(e, (exp.Lower, exp.Upper, exp.Trim)):
+                e = e.this
+            found = self.sources_of(root, col)
+            if not isinstance(e, exp.Column) or len(found) != 1:
+                break
+            table, col = found[0]
+        return table, col
+
+    def check_condition_values(self, asset: str) -> list[Origin]:
+        """A value that a condition of this model looks for no longer arrives; a new spelling or code took its place."""
+        for s in self.selects(asset):
+            for cmp in s.expression.find_all(exp.EQ, exp.NEQ, exp.In):
+                col = cmp.this
+                while isinstance(col, (exp.Lower, exp.Upper, exp.Trim)):
+                    col = col.this
+                values = cmp.expressions if isinstance(cmp, exp.In) else [cmp.expression]
+                wanted = {v.this.strip().lower() for v in values if isinstance(v, exp.Literal) and v.is_string}
+                if not isinstance(col, exp.Column) or not wanted:
+                    continue
+                found = self._leaf(s.sources.get(col.table), col.name) if col.table else \
+                    next(filter(None, (self._leaf(x, col.name) for x in s.sources.values())), [])
+                if len(found) != 1:
+                    continue
+                t, c = self._origin_column(*found[0])
+                if not self.ctx.in_warehouse(t):
+                    continue
+                dc = self.ctx.date_column(t) if self.day else None
+                today = f"COUNT(*) FILTER (WHERE CAST(\"{dc}\" AS DATE) = DATE '{self.day}')" if dc else "0"
+                rows = self.rows(f'SELECT LOWER(TRIM(CAST("{c}" AS VARCHAR))) AS v, COUNT(*) AS n, {today} AS today FROM "{t}" WHERE "{c}" IS NOT NULL '
+                                 f'GROUP BY 1 ORDER BY 2 DESC LIMIT 50', f"List the values of {t}.{c} that {asset} depends on")
+                if not rows or len(rows) >= 50:
+                    continue
+                seen = {r[0]: (r[1] - r[2], r[2]) for r in rows}
+                before, now = (sum(x[i] for x in seen.values()) for i in (0, 1))
+                for v in sorted(wanted):
+                    old, cur = seen.get(v, (0, 0))
+                    if cur or (old and not (before and now)):
+                        continue
+                    usual = old / before * now if old else 0
+                    new = [k for k, (b, n) in seen.items() if not b and usual >= 5 and 0.4 * usual <= n <= 2.5 * usual] if old else \
+                        [k for k in seen if k not in wanted and difflib.SequenceMatcher(None, k, v).ratio() >= 0.8]
+                    if len(new) == 1:
+                        when = f" on {self.day}" if old else ""
+                        return [Origin(t, "data_quality", f"{asset} looks for '{v}' in {t}.{c}, but{when} no row has it; '{new[0]}' appears instead "
+                                                          f"({sum(seen[new[0]])} rows)", path=[asset, t])]
+        return []
+
+    def check_missing_days(self, asset: str) -> list[Origin]:
+        """Whole days without rows in a source that otherwise has rows on that weekday. Only for reports about the total."""
+        dc = self.ctx.date_column(asset) if self.day and self.scope(asset) is None and self.ctx.in_warehouse(asset) else None
+        if not dc or self.si.get("period_start"):
+            return []
+        rows = self.rows(f"SELECT CAST(CAST(\"{dc}\" AS DATE) AS VARCHAR) AS d, COUNT(*) AS n FROM \"{asset}\" WHERE CAST(\"{dc}\" AS DATE) "
+                         f"BETWEEN DATE '{self.day - dt.timedelta(days=90)}' AND DATE '{self.day}' GROUP BY 1 ORDER BY 1", f"Look for days without rows in {asset}")
+        counts = {dt.date.fromisoformat(r[0]): r[1] for r in rows or []}
+        if len(counts) < 10 or sorted(counts.values())[len(counts) // 2] < 5:
+            return []
+        first = min(counts)
+        every = [first + dt.timedelta(days=i) for i in range((self.day - first).days)]
+        missing = []
+        for d in every:
+            same = [x for x in every if x.weekday() == d.weekday() and x != d]
+            if d not in counts and sum(x in counts for x in same) >= max(2, 0.6 * len(same)):
+                missing.append(d)
+        if len(missing) < 2 or len(missing) > 0.5 * len(every):
+            return []
+        return [Origin(asset, "missing_data", f"{asset} has no rows on {len(missing)} days between {missing[0]} and {missing[-1]}, although it normally has rows on those weekdays",
+                       path=[asset])]
+
+    def check_factor(self) -> list[Origin]:
+        """The report is wrong by a round factor: a constant in the SQL with exactly this factor, or a source that changed its unit."""
+        pct = self.si.get("reported_change_pct")
+        if pct is None or self.si.get("period_start"):
+            return []
+        r = 1 + pct / 100
+        order = [a for a in nx.topological_sort(self.ctx.graph) if a in self.measures] if nx.is_directed_acyclic_graph(self.ctx.graph) else []
+        for a in order:
+            for s in self.selects(a):
+                for proj in s.expression.expressions:
+                    if proj.alias_or_name.lower() != self.measures[a].lower():
+                        continue
+                    for op in proj.find_all(exp.Div, exp.Mul):
+                        k = float(op.expression.this) if isinstance(op.expression, exp.Literal) and not op.expression.is_string else 0
+                        if k >= 10 and (abs(1 / k - r) <= 0.006 if isinstance(op, exp.Div) else abs(r / k - 1) <= 0.03):
+                            word = "divides" if isinstance(op, exp.Div) else "multiplies"
+                            return [Origin(a, "transformation_logic", f"{a} {word} {self.measures[a]} by {k:g}, which is exactly the reported difference ({pct:+.0f}%)", path=[a])]
+        source = next((a for a in order if self.scope(a) is None), None)
+        k = next((k for k in (100, 1000) if abs(r / k - 1) <= 0.03), None)
+        if source and k:
+            return [Origin(source, "schema_change", f"the figure is {k} times too high and no model multiplies by {k}, so {source}.{self.measures[source]} "
+                                                    f"arrives in a smaller unit (for example cents)", path=[source])]
         return []
 
 

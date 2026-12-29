@@ -132,6 +132,16 @@ def test_model_comparison_scores_each_model_separately(tmp_root):
     assert "category_hint" not in prompts[-1] and "New filter condition" in prompts[-1]
 
 
+def test_one_simple_call_sees_the_raw_files_but_none_of_our_findings(tmp_root):
+    good, prompts = _fake_llm("good", '{"reason": "x", "asset": "fct_revenue", "category": "filter_change", "evidence": [1]}')
+    s = summarise(run_experiment(["llm_direct"], ["filter_change_a"], HashingEmbedder(), good))
+    assert s["llm_direct@good"]["localization_accuracy"] == 1 and s["llm_direct@good"]["errors"] == 0
+    seen = prompts[-1]
+    for part in ("Test unique_stg_transactions_transaction_id", "ingestion.log", "changed models/marts/fct_revenue.sql", "fct_revenue, rows per day", "Columns of raw_transactions"):
+        assert part in seen, part
+    assert "New filter condition" not in seen and "median" not in seen  # words of our agents' findings
+
+
 def test_unusable_reply_is_wrong_on_a_control_and_no_fault_is_right(tmp_root):
     none, _ = _fake_llm("none", '{"reason": "real decline", "asset": null, "category": null, "evidence": []}')
     empty, _ = _fake_llm("empty", "{}")
