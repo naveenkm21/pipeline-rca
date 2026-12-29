@@ -30,7 +30,7 @@ Five agents run in sequence as a LangGraph state graph:
 |---|---|---|
 | 1 | Metric Interpreter | Turns the free-text incident into a structured problem (metric, direction, magnitude, period, baseline) and checks the reported change against the warehouse. |
 | 2 | Dependency Discovery | Reconciles dbt manifest, OpenLineage and manual lineage into one graph (keeping each edge's provenance), then finds the metric's upstream closure, propagation path and downstream impact. |
-| 3 | Change Investigation | Gathers evidence along the path: structural SQL diffs of commits, schema changes, failed tests, failed runs, ingestion completeness from logs, per-asset data profiles, anomaly-onset localisation, and hybrid document retrieval. |
+| 3 | Change Investigation | Gathers evidence along the path: structural SQL diffs of commits, schema changes, failed tests, failed runs, ingestion completeness from logs, per-asset data profiles, anomaly-onset localisation, structural checks that need no code history (origin of failed tests and builds, join keys, repeated identifiers, date filters), and hybrid document retrieval. |
 | 4 | Hypothesis Testing | Builds competing hypotheses and correlates supporting and contradicting evidence. It validates them with templated read-only SQL, for example a counterfactual that runs the old and new versions of a model on the incident date. Each hypothesis is marked supported, rejected or unresolved. |
 | 5 | Explanation | Produces the report: root cause, propagation path, findings grouped by strength, alternatives, diagnostic queries, recommended actions, limitations and uncertainty. |
 
