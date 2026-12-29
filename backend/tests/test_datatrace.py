@@ -46,3 +46,13 @@ def test_model_modes_need_a_model(tmp_path):
 def test_symptom_baseline_blames_the_reported_model():
     ctx = NS(_col_cache={}, executor=NS(_tables=None))
     assert dt.predict(ctx, {"metric": "fct"}, None, "symptom", None)["pred_asset"] == "fct"
+
+
+def test_healthy_pipeline_is_right_only_without_an_answer():
+    healthy = NS(fault=None)
+    assert dt.score(healthy, None, None)["no_answer"]
+    assert not any(dt.score(healthy, "fct", "join_change").values())
+
+
+def test_fault_variant_uses_the_category_of_its_base_type():
+    assert dt.reference_category(NS(operator="some_variant", answer_operator="column_rename")) == "schema_change"

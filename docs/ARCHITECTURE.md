@@ -92,7 +92,15 @@ slots are filled from *repository evidence* (e.g. the predicate removed in a com
 known asset/column names, then pass the validator. This removes the "LLM executes arbitrary
 SQL" risk entirely and makes queries auditable.
 
-### 5.2 Correlation is not causation
+### 5.2 Checks without code history
+`agents/structural_checks.py` works on the current data and SQL only. A failed uniqueness or not-null test is followed
+upstream, column by column, to the first table that contains the bad rows. A failed build is traced to the upstream asset
+that stopped providing the missing column. If neither applies, the models are checked for join keys that do not correspond,
+joins without a condition, repeated identifiers and date filters that contradict the model's own description.
+A finding is "confirmed" only when a read-only query measured the effect; it then competes with the other hypotheses.
+Because these checks do not show *when* a problem began, a finding loses weight if the incident reports a sudden change.
+
+### 5.3 Correlation is not causation
 A hypothesis is only marked *supported* when an independent data check confirms the
 mechanism exists **and** its quantified impact explains a meaningful share of the observed
 gap. A successful query is not treated as proof: results are compared against expectations

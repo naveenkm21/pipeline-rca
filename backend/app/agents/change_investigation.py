@@ -10,15 +10,18 @@ Evidence sources:
   logs     WARN/ERROR lines near the incident date + ingestion completeness check
   runs     OpenLineage run states (failed / missing runs)
   data     read-only profiling: volume & measure per day, duplicate keys, anomaly onset along the path
+  checks   structural checks: origin of failed tests and builds, join keys, identifiers, date filters
   docs     hybrid (dependency-aware) retrieval over all indexed documents
 """
 from __future__ import annotations
 
 import datetime as dt
+import math
 import re
 import statistics
 
 from app.agents.context import Emitter, InvestigationConfig, PipelineContext, make_finding, parse_date, ratio
+from app.agents.structural_checks import check_structure
 from app.graph.lineage import LineageBuilder
 from app.graph.sql_analysis import diff_sql, unified_diff
 
@@ -164,6 +167,10 @@ def investigate(ctx: PipelineContext, si: dict, dep: dict, config: Investigation
                 findings.append(onset)
     emit(NAME, "log", {"message": f"Profiled {len(profiles)} assets with read-only queries"})
 
+    # ---------------------------------------------------------------- checks without history or dates
+    if ctx.executor and ctx.executor.available:
+        findings.extend(check_structure(ctx, dep, findings, emit))
+
     # ---------------------------------------------------------------- retrieval
     retrieved: list[dict] = []
     if ctx.retriever:
@@ -286,6 +293,27 @@ def _guess_measure(ctx: PipelineContext, key: str, si: dict) -> str | None:
     return None
 
 
+def is_overdue(ctx: PipelineContext, key: str, dc: str, D: dt.date, agent: str = NAME) -> bool:
+    """True when a table that normally gets rows at a steady rhythm has gone quiet for longer than ever before.
+
+    A table without rows on the incident day is not stale by itself: a customer table only grows when somebody signs up.
+    """
+    rec = ctx.executor.run(
+        f"SELECT DISTINCT CAST(CAST({dc} AS DATE) AS VARCHAR) AS d FROM {key} WHERE CAST({dc} AS DATE) "
+        f"BETWEEN DATE '{D - dt.timedelta(days=60)}' AND DATE '{D}' ORDER BY 1", purpose=f"Check how often {key} receives rows", agent=agent)
+    days = [parse_date(r[0]) for r in rec.rows] if rec.ok else []
+    if len(days) < 5:
+        return False
+    gaps = [(b - a).days for a, b in zip(days, days[1:])]
+    regular = max(gaps) <= 3 * statistics.median(gaps)
+    return regular and (D - days[-1]).days >= max(gaps)  # D itself is empty, so the gap is at least one day longer
+
+
+def notable_volume_change(today: float, usual: float | None) -> bool:
+    """More than 15%, and more than chance explains for so few rows (2 rows instead of 3 is not an incident)."""
+    return usual is not None and abs(today - usual) > max(0.15 * usual, 3 * math.sqrt(usual))
+
+
 def _profile_asset(ctx: PipelineContext, key: str, D: dt.date, measure: str | None, emit: Emitter) -> dict | None:
     dc = ctx.date_column(key)
     if not dc:
@@ -309,7 +337,8 @@ def _profile_asset(ctx: PipelineContext, key: str, D: dt.date, measure: str | No
             "measure_today": float(today[2]) if today and measure and today[2] is not None else None,
             "measure_baseline": med_m, "present_today": today is not None,
             "latest_date": max(rows) if rows else None, "sql": rec.sql}
-    prof["rows_ratio"] = ratio(prof["rows_today"], med_n)
+    prof["overdue"] = today is None and is_overdue(ctx, key, dc, D)
+    prof["rows_ratio"] = ratio(prof["rows_today"], med_n) if today or prof["overdue"] else None
     prof["measure_ratio"] = ratio(prof["measure_today"], med_m)
     uk = ctx.unique_key(key)
     if uk and uk in ctx.columns(key):
@@ -323,13 +352,15 @@ def _profile_asset(ctx: PipelineContext, key: str, D: dt.date, measure: str | No
 def _profile_findings(key: str, p: dict) -> list[dict]:
     out = []
     src = {"kind": "sql_profile", "ref": key, "query": p["sql"]}
+    if not p["present_today"] and not p["overdue"]:
+        return out  # this table does not receive rows every day
     if not p["present_today"]:
         out.append(make_finding(NAME, "freshness", f"{key} has no rows for {p['date']} (latest: {p['latest_date']})",
                                 severity="high", asset_key=key, evidence_id=f"profile:{key}", category_hint="pipeline_failure",
                                 source=src, data=p))
         return out
     rr, mr = p.get("rows_ratio"), p.get("measure_ratio")
-    if rr is not None and abs(rr - 1) > 0.15:
+    if rr is not None and notable_volume_change(p["rows_today"], p["rows_baseline"]):
         out.append(make_finding(NAME, "volume_anomaly",
                                 f"{key}: {p['rows_today']} rows on {p['date']} vs median {p['rows_baseline']:.0f} ({(rr - 1) * 100:+.1f}%)",
                                 severity="medium", asset_key=key, evidence_id=f"profile:{key}",
@@ -359,7 +390,7 @@ def _locate_onset(path: list[str], profiles: dict[str, dict], si: dict) -> dict 
         if not p:
             continue
         if missing:
-            deviates = not p["present_today"]
+            deviates = p["overdue"]
         else:
             r = p.get("measure_ratio") if p.get("measure_ratio") is not None else p.get("rows_ratio")
             deviates = r is not None and abs(r - 1) >= tol
