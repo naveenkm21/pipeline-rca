@@ -19,6 +19,7 @@ Metric definitions (denominators are explicit; see docs/EVALUATION.md)
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import logging
 import re
@@ -34,7 +35,8 @@ from app.agents.builders import bundle_from_directory, chunks_from_bundle, conte
 from app.agents.context import CATEGORIES, InvestigationConfig, PipelineContext, null_emitter
 from app.agents.orchestrator import run_investigation
 from app.core.config import get_settings
-from app.evaluation.scenarios import GroundTruth, ScenarioBundle, build_scenario, catalog, get_spec
+from app.evaluation import suite_c
+from app.evaluation.scenarios import GroundTruth, ScenarioBundle, ScenarioSpec, build_scenario, catalog, get_spec
 from app.graph.lineage import upstream_closure
 from app.graph.sql_analysis import diff_sql
 from app.agents.change_investigation import CHANGE_CATEGORY
@@ -76,13 +78,24 @@ def scenario_dir(sid: str) -> Path:
     return get_settings().data_dir / "scenarios" / sid
 
 
+def find_spec(sid: str) -> ScenarioSpec:
+    return next((s for s in suite_c.catalog() if s.id == sid), None) or get_spec(sid)
+
+
 def load_or_build(sid: str) -> ScenarioBundle:
-    d = scenario_dir(sid)
+    d, spec = scenario_dir(sid), find_spec(sid)
+    if spec.suite.startswith("C"):
+        # rebuilt whenever the generator changed, so a stale problem is never scored
+        stamp, version = d / "generator.txt", hashlib.sha256(Path(suite_c.__file__).read_bytes()).hexdigest()
+        if not stamp.exists() or stamp.read_text() != version:
+            sb = suite_c.build(spec, d)
+            stamp.write_text(version)
+            return sb
     if not (d / "ground_truth.json").exists() or not (d / "warehouse.duckdb").exists():
-        return build_scenario(get_spec(sid), d)
+        return build_scenario(spec, d)
     gt = GroundTruth(**json.loads((d / "ground_truth.json").read_text(encoding="utf-8")))
     incident = json.loads((d / "incident.json").read_text(encoding="utf-8"))
-    return ScenarioBundle(get_spec(sid), d, d / "warehouse.duckdb", [], gt, incident)
+    return ScenarioBundle(spec, d, d / "warehouse.duckdb", [], gt, incident)
 
 
 # ============================================================================ baselines

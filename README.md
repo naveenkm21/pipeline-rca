@@ -117,10 +117,12 @@ The rule-based evaluation numbers in [docs/EVALUATION.md](docs/EVALUATION.md) st
 
 ## Evaluation
 
-The benchmark contains 24 synthetic scenarios with known ground truth, built on the same five-stage revenue pipeline:
+Suites A and B contain 24 synthetic scenarios with known ground truth, built on the same five-stage revenue pipeline:
 
 - Suite A has 16 scenarios with a single fault each: filter, join, aggregation, duplicate records, missing ingestion, schema change, pipeline failure, and genuine business-change controls.
 - Suite B has 8 scenarios that add a harmless concurrent code change.
+
+Suite C adds 104 problems on six other pipelines, 22 of them with nothing broken. It runs from the command line only (`--scenarios suite:C` and `suite:C-hidden`). [How it is built](docs/EVALUATION.md#21-suite-c-104-problems-on-six-pipelines).
 
 Eight methods are compared: vector RAG, hybrid RAG, graph-only analysis, multi-agent without dependency-aware retrieval, the full framework, and three ablations. Run them from the Evaluation page or the CLI:
 
