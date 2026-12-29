@@ -331,7 +331,8 @@ def _profile_asset(ctx: PipelineContext, key: str, D: dt.date, measure: str | No
     today = rows.get(D.isoformat())
     base_rows = [r for d, r in rows.items() if d < D.isoformat()]
     med_n = statistics.median([r[1] for r in base_rows]) if base_rows else None
-    med_m = statistics.median([float(r[2]) for r in base_rows if r[2] is not None]) if measure and base_rows else None
+    values = [float(r[2]) for r in base_rows if measure and r[2] is not None]  # empty when the column holds no value at all
+    med_m = statistics.median(values) if values else None
     prof = {"asset": key, "date_column": dc, "measure": measure, "date": D.isoformat(),
             "rows_today": today[1] if today else 0, "rows_baseline": med_n,
             "measure_today": float(today[2]) if today and measure and today[2] is not None else None,
