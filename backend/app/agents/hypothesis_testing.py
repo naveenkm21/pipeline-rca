@@ -19,13 +19,14 @@ import re
 
 import networkx as nx
 
+from app.agents.change_investigation import is_overdue, notable_volume_change
 from app.agents.context import CATEGORIES, Emitter, InvestigationConfig, PipelineContext, parse_date
 from app.graph.sql_analysis import analyze_sql, compile_dbt_sql
 from app.llm.provider import LLMError
 from app.llm.sanitize import wrap_untrusted
 
 NAME = "hypothesis_testing"
-PRIMARY_TYPES = {"code_change", "schema_change", "dq_failure", "log_event", "run_failure", "freshness"}
+PRIMARY_TYPES = {"code_change", "schema_change", "dq_failure", "log_event", "run_failure", "freshness", "structural_check"}
 DATA_TYPES = {"volume_anomaly", "value_anomaly", "duplicate_keys"}
 ARTIFACT_KINDS = {"git_commit", "schema_snapshot", "dq_test", "log", "openlineage_run"}
 
@@ -93,6 +94,7 @@ def test_hypotheses(ctx: PipelineContext, si: dict, dep: dict, inv: dict, config
     if config.evidence_correlation:
         for h in hyps.values():
             _correlate(ctx, h, findings, g, onset, D)
+        _apply_origins(hyps, findings, g, si)
     else:
         emit(NAME, "log", {"message": "Evidence correlation disabled: each hypothesis keeps only its own evidence"})
 
@@ -135,6 +137,8 @@ def _base_weight(f: dict, D: dt.date) -> float:
         return 1.5 if (f["data"].get("retyped") or f["data"].get("removed")) else 0.3
     if t == "run_failure":
         return 2.0
+    if t == "structural_check":
+        return 2.0 if f["data"]["status"] == "confirmed" else 0.5
     if t in ("dq_failure", "log_event", "freshness"):
         return 1.0
     if t == "anomaly_onset":
@@ -208,6 +212,8 @@ def _correlate(ctx: PipelineContext, h: dict, findings: list[dict], g: nx.DiGrap
                 continue
             if not onset or not a or g is None or a not in g or onset not in g:
                 continue
+            if any(s["kind"] == "structural_check" for s in h["supporting"]):
+                continue  # located by its own measurement, not by the daily profile
             if onset == a:
                 h["supporting"].append(_ev(f, 1.5, "anomaly first appears at this asset"))
             elif nx.has_path(g, onset, a):
@@ -243,6 +249,22 @@ def _correlate(ctx: PipelineContext, h: dict, findings: list[dict], g: nx.DiGrap
             h["supporting"].append(_ev(f, 0.5, f"trigger condition observed in direct input {fa}"))
 
 
+def _apply_origins(hyps: dict[str, dict], findings: list[dict], g: nx.DiGraph | None, si: dict) -> None:
+    """Use the traced origin of a failure: the place where it was only noticed is no longer a competing cause."""
+    for f in (x for x in findings if x["finding_type"] == "structural_check"):
+        for h in hyps.values():
+            own = f["id"] in h["origin"]
+            if own and si.get("reported_change_pct") is not None:
+                h["contradicting"].append(_ev(f, 1.0, "found in the data as a whole; not shown to have started with the reported change"))
+            if own or f["data"]["status"] != "confirmed" or any(s["kind"] in ("git_commit", "schema_snapshot") for s in h["supporting"]):
+                continue
+            a = h["asset_key"]
+            repeated = h["category"] == "duplicate_records" and f["category_hint"] in ("duplicate_records", "join_change") and (
+                a == f["asset_key"] or (g is not None and a in g and f["asset_key"] in g and nx.has_path(g, f["asset_key"], a)))
+            if repeated or set(h["origin"]) & set(f["data"]["explains"]):
+                h["contradicting"].append(_ev(f, 2.0, f"traced to its origin at {f['asset_key']}"))
+
+
 _DOC_LEX = {
     "filter_change": r"filter|where|exclud|condition", "join_change": r"join", "aggregation_change": r"sum|avg|aggregat",
     "duplicate_records": r"duplicat|de-?dup|re-?deliver", "missing_data": r"partial|missing|partition",
@@ -267,6 +289,10 @@ def _validate(ctx: PipelineContext, h: dict, by_id: dict, inv: dict, si: dict, D
                      and by_id[s["finding_id"]]["finding_type"] == "code_change" and by_id[s["finding_id"]]["asset_key"] == a
                      and by_id[s["finding_id"]]["data"].get("before_sql")), None)
     run = lambda sql, purpose: _run(ctx, h, sql, purpose, emit)  # noqa: E731
+    check = next((by_id[i] for i in h["origin"] if i in by_id and by_id[i]["finding_type"] == "structural_check"), None)
+    if check is not None and code is None:  # already measured with read-only queries by the investigation agent
+        _set(h, check["data"]["status"], check["data"]["summary"])
+        return
     if code is not None and a and ctx.in_warehouse(a):
         _validate_counterfactual(ctx, h, code, inv, D, rel_obs, run)
     elif cat == "missing_data" and a and ctx.in_warehouse(a):
@@ -274,11 +300,13 @@ def _validate(ctx: PipelineContext, h: dict, by_id: dict, inv: dict, si: dict, D
         if p is None:
             return
         rr = p.get("rows_ratio")
-        if rr is not None and rr < 0.85:
+        if rr is None:
+            _set(h, "inconclusive", f"no usable daily volume for {a}")
+        elif rr < 0.85 and notable_volume_change(p["rows_today"], p["rows_baseline"]):
             _set(h, "confirmed", f"{a} has {p['rows_today']} rows on {D} vs median {p['rows_baseline']:.0f} ({(rr - 1) * 100:+.1f}%)")
             h["explained_fraction"] = _explained(_rel(p), rel_obs)
         else:
-            _set(h, "refuted", f"{a} row volume on {D} is normal (ratio {rr:.2f})" if rr else f"no volume data for {a}")
+            _set(h, "refuted", f"{a} row volume on {D} is normal (ratio {rr:.2f})")
     elif cat == "duplicate_records" and a and ctx.in_warehouse(a):
         _validate_duplicates(ctx, h, inv, si, D, rel_obs, run)
     elif cat == "schema_change" and a and ctx.in_warehouse(a):
@@ -315,7 +343,9 @@ def _validate(ctx: PipelineContext, h: dict, by_id: dict, inv: dict, si: dict, D
             return
         rec = run(f"SELECT CAST(MAX(CAST({dc} AS DATE)) AS VARCHAR) AS latest_date FROM {a}", f"Check freshness of {a}")
         latest = parse_date(rec.scalar()) if rec.ok else None
-        if latest and latest < D:
+        if latest and latest < D and not is_overdue(ctx, a, dc, D, NAME):
+            _set(h, "inconclusive", f"{a} has no rows for {D}, but it does not receive rows every day")
+        elif latest and latest < D:
             _set(h, "confirmed", f"{a} latest partition is {latest}; {D} was never written")
             h["explained_fraction"] = 1.0 if (si.get("observation") or {}).get("status") == "missing_value" else 0.5
         elif latest:

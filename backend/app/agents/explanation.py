@@ -187,6 +187,8 @@ def _actions(root: dict | None, conclusion: str, business: dict | None) -> list[
         if cat == "schema_change":
             a.append(f"Agree the source contract change with the producer; convert units/types in the staging model for {asset}.")
             a.append("Add schema-contract enforcement so type changes fail the load instead of propagating.")
+        if cat in ("data_quality", "transformation_logic") and not commit:
+            a.append(f"Correct the values at {asset}, where they first go wrong, then rebuild the downstream models and add a test there.")
         if cat == "pipeline_failure":
             a.append(f"Investigate the failed run of {asset} (see run error), re-run it and verify the dashboard refreshes.")
             a.append("Mark the dashboard as stale automatically when its upstream model is older than expected.")
