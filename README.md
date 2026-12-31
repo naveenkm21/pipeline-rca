@@ -209,3 +209,7 @@ Other limitations:
 - Counterfactual validation needs the model's previous SQL from Git history and a queryable copy of its inputs.
 - The benchmark is synthetic. There has been no evaluation on real production incidents.
 - The first registration takes noticeably longer (tens of seconds) while the embedding model loads and the demo artefacts are indexed.
+
+## Authors
+
+Naveen Kumar Mohanarajan
