@@ -78,7 +78,7 @@ review. The authors' own check of 20 randomly drawn problems (`docs/Problem_Revi
 * One invoicing problem was wrong: its SQL did more than its description said, and its effect was hidden by chance. It has a new fault (the exchange rate is added on top of the amount).
 * Four reports said "100% lower" or "103% lower". They now say that the figure is almost zero or negative.
 
-The other 99 problems are unchanged (compared file by file and table by table). **The results in sections 6.6 to 6.8 were measured before these corrections.**
+The other 99 problems are unchanged (compared file by file and table by table). **The results in sections 6.6 to 6.8 were measured before these corrections; section 6.9 was measured after them.**
 
 ## 3. Compared methods
 
@@ -152,6 +152,26 @@ Let *S* be the evaluated scenarios, *F ⊆ S* the fault scenarios and *C = S \ F
 
 An *inconclusive* answer on a fault scenario is counted as incorrect but **not** as a false diagnosis.
 
+### 4.1 Rules for the final comparison
+
+Written on 2026-12-29, **before** the final run.
+
+* **Main result:** the 54 problems of the hidden half (42 faults, 12 healthy). All 104 problems are reported as well, but the agents were improved on the open half.
+* **Main measure:** right table and right kind of fault, over the faults. Second measure: right table only, because it needs no mapping of DQ-RCA's causes. Third: naming a
+  fault on a healthy pipeline.
+* **Repeats:** four local models (Qwen2.5 3B, Llama 3.2 3B, Gemma 2 2B, Phi-3.5), each with seeds 1, 2 and 3 at temperature 0.2 and an 8,192-token context. Methods without a model always give the same answer and run once.
+* **Left out before the start:** CodeLlama 7B. It does not fit into the 6 GB graphics card at this context size and would have needed a different memory setting from the others.
+  A trial on five open problems was used only to measure time and to check that the programs work; no setting was changed because of its answers.
+* **Unit:** the problem. A repeated method scores the share of its repeats that were right, so three repeats do not count as three problems.
+* **Intervals (95%):** Wilson for single runs; otherwise a bootstrap over problems (20,000 rounds).
+* **Tests:** each method against the full framework, paired by problem, exact two-sided sign-flip test (for single runs this is the exact McNemar test), Holm correction over all
+  methods in one table, 0.05 as the limit.
+* **Errors and unusable answers** count as wrong. Problems, code and settings are not changed after the start; `--resume` refuses to continue if they are.
+* **Known weakness:** the problems come from six pipelines that we wrote. Problems of one pipeline are alike, so the intervals are somewhat too narrow, and they say nothing about
+  pipelines of other people.
+
+Code: `backend/app/evaluation/stats.py`.
+
 ## 5. Running experiments
 
 * UI: Evaluation → *New experiment*, choose modes and scenarios, optionally enable the LLM.
@@ -167,7 +187,12 @@ An *inconclusive* answer on a fault scenario is counted as incorrect but **not**
   ```
 * DQ-RCA (section 3.2), from its own Python environment with `duckdb` installed. Build the suite C problems first by running any method on them:
   ```
-  PYTHONPATH=<dq-rca>/src python app/evaluation/dqrca_adapter.py --scenarios data/scenarios --suite C --model qwen2.5:3b-instruct --out dq.json
+  PYTHONPATH=<dq-rca>/src python app/evaluation/dqrca_adapter.py --scenarios data/scenarios --suite C --models qwen2.5:3b-instruct --out dq.json
+  ```
+* Repeats, and continuing after an interruption (add `--resume` to the same command):
+  ```
+  python -m app.evaluation.cli --modes llm_direct,llm_rag,llm_agents --models qwen2.5:3b-instruct --seeds 1,2,3 --temperature 0.2 --scenarios suite:C-hidden --out final/h.json
+  python -m app.evaluation.stats "data/experiments/final/*.json"
   ```
 * DataTrace (section 6.4). Clone it outside this repository and install `pandas`, which it needs:
   ```
@@ -178,7 +203,9 @@ An *inconclusive* answer on a fault scenario is counted as incorrect but **not**
   ```
 Record the environment the run reports (embedder, LLM, Python, platform) with every result table.
 
-## 6. Measured results (preliminary)
+## 6. Measured results
+
+**The final comparison is section 6.9.** Sections 6.1 to 6.8 are earlier, smaller or intermediate runs, kept for transparency.
 
 Run on **2026-12-14** from the Evaluation page, with embeddings **bge-small-en-v1.5** (CPU), **no LLM**, Python 3.13.1, Windows 11, on a laptop CPU. Suite A has 16 scenarios: 14 with a fault and 2 controls. Percentages are over the denominators defined in section 4, and latency is the mean per scenario.
 
@@ -465,3 +492,64 @@ Limits:
 * The hidden half has now been used twice. It must not guide further changes; another round of improvement needs new problems.
 * The row-number check works well here because our generator numbers rows without gaps. Real systems skip numbers for other reasons; then the check does not apply.
 * Only the full framework and graph-only (unchanged: 24 of 82) were rerun. Sections 6.6 and 6.7 show the earlier version of the agents.
+
+### 6.9 Final comparison
+
+Run from **2026-12-29 to 2026-12-31** on the corrected 104 problems, following the rules of section 4.1, which were written before the start. 24 methods, 5,824 runs, no run
+ended in an error. Four local models (Qwen2.5 3B, Llama 3.2 3B, Gemma 2 2B, Phi-3.5), three repeats each at temperature 0.2. The agents are the frozen version of section 6.8.
+These numbers replace those of sections 6.6 to 6.8. All tables with every interval: [FINAL_STATISTICS.md](FINAL_STATISTICS.md).
+
+Counts of repeated methods are means of three repeats. p compares with the full framework (paired, exact, Holm-corrected for 23 comparisons).
+
+| Method | Hidden: right table and kind, of 42 | 95% interval | p | Hidden: right table, of 42 | p | Hidden: false alarms, of 12 | All: table and kind, of 82 | All: false alarms, of 22 |
+|---|---|---|---|---|---|---|---|---|
+| **Full framework** | 24 (57%) | 42% to 71% | – | 26 (62%) | – | 0 | 63 | 0 |
+| without dependency-aware document search | 24 (57%) | 42% to 71% | 1.000 | 26 (62%) | 1.000 | 0 | 63 | 0 |
+| without combining evidence | 22 (52%) | 38% to 67% | 1.000 | 24 (57%) | 1.000 | 0 | 58 | 0 |
+| without the dependency graph | 16 (38%) | 25% to 53% | 0.039 | 16 (38%) | 0.027 | 0 | 45 | 0 |
+| without checking hypotheses in the data | 15 (36%) | 23% to 51% | 0.047 | 17 (40%) | 0.125 | 6 | 32 | 12 |
+| AI decides from our agents' evidence, Qwen | 14.7 (35%) | 22% to 48% | 0.054 | 24.7 (59%) | 1.000 | 11.3 | 29.3 | 20.3 |
+| Graph only | 12 (29%) | 17% to 44% | 0.011 | 12 (29%) | 0.009 | 3 | 24 | 6 |
+| AI decides from our agents' evidence, Phi | 11.7 (28%) | 17% to 40% | 0.003 | 16.7 (40%) | 0.114 | 11 | 20.7 | 20.7 |
+| AI decides from our agents' evidence, Gemma | 10 (24%) | 13% to 37% | 0.002 | 21.7 (52%) | 1.000 | 11 | 18.7 | 20.7 |
+| AI with RAG, Qwen | 9.3 (22%) | 12% to 34% | 0.003 | 14 (33%) | 0.060 | 10.7 | 13.3 | 19.7 |
+| DQ-RCA, Qwen | 9 (21%) | 12% to 33% | 0.008 | 22 (52%) | 1.000 | 6 | 18.3 | 10 |
+| One simple AI call, Qwen | 8.7 (21%) | 10% to 32% | <0.001 | 16.7 (40%) | 0.125 | 11.7 | 14.3 | 21.3 |
+| DQ-RCA, Llama | 7.7 (18%) | 10% to 27% | 0.003 | 22 (52%) | 1.000 | 6 | 12 | 10 |
+| AI decides from our agents' evidence, Llama | 7 (17%) | 8% to 26% | <0.001 | 22.7 (54%) | 1.000 | 11.3 | 16 | 21 |
+| AI with RAG, Llama | 6.3 (15%) | 6% to 25% | <0.001 | 13 (31%) | 0.017 | 10.7 | 9.3 | 20 |
+| AI with RAG, Gemma | 5.7 (13%) | 4% to 24% | <0.001 | 10.7 (25%) | 0.009 | 12 | 9.3 | 22 |
+| One simple AI call, Llama | 4.7 (11%) | 4% to 20% | <0.001 | 9 (21%) | <0.001 | 11.7 | 7 | 21.7 |
+| DQ-RCA, Phi | 4.3 (10%) | 4% to 18% | <0.001 | 22 (52%) | 1.000 | 6 | 6 | 10 |
+| Hybrid RAG | 4 (10%) | 4% to 22% | <0.001 | 9 (21%) | 0.015 | 12 | 7 | 22 |
+| One simple AI call, Gemma | 3.3 (8%) | 2% to 16% | <0.001 | 7 (17%) | <0.001 | 12 | 6 | 22 |
+| AI with RAG, Phi | 2.7 (6%) | 2% to 11% | <0.001 | 5.7 (13%) | <0.001 | 12 | 4.3 | 22 |
+| One simple AI call, Phi | 2 (5%) | 0% to 11% | <0.001 | 5.3 (13%) | <0.001 | 12 | 2.7 | 22 |
+| Vector RAG | 1 (2%) | 0% to 12% | <0.001 | 5 (12%) | <0.001 | 12 | 3 | 22 |
+| DQ-RCA, Gemma | 0 (0%) | 0% to 0% | <0.001 | 22 (52%) | 1.000 | 6 | 0 | 10 |
+
+**What the results support (hidden half):**
+
+* The framework names the right table and kind in 24 of 42 faults (57%, interval 42% to 71%) and raised no alarm on 12 healthy pipelines (interval 0% to 24%).
+* It is better on this measure than DQ-RCA, a simple AI call and AI with RAG, with each of the four models.
+* Using the dependency graph helps (24 against 16, p = 0.039), and so does checking hypotheses in the data (24 against 15, p = 0.047). Both are close to the limit of 0.05.
+
+**What they do not support:**
+
+* **No proven advantage in finding the table alone.** The framework finds 26 of 42, DQ-RCA 22, a model reading our agents' evidence up to 24.7 (Qwen); p = 1.0 in each case.
+  The advantage over DQ-RCA lies in naming the kind of fault.
+* **Best model with our agents' evidence:** Qwen reaches 14.7 against 24, but p = 0.054 misses the limit.
+* **Dependency-aware document search has no effect at all** (same count), and combining evidence has no proven effect (24 against 22, p = 1.0).
+* **False alarms against DQ-RCA** (0 against 6 of 12): not significant after correction (p = 0.28) with so few healthy pipelines. On all 22 it is (p = 0.016), but the open half was
+  used for improving the agents.
+
+Limits:
+
+* The hidden half was run before with the same agents (section 6.8), so this is a repetition with corrected problems and new methods, not a first look.
+* **DQ-RCA's kind of fault depends on the model.** It was built for a much larger model. In 229 of 234 located incidents Gemma cited no evidence, and DQ-RCA's own check rejected its
+  answer; this is why Gemma scores 0 (its interval of 0% to 0% is an artefact of the bootstrap). Without a cause: Phi 124, Qwen 32, Llama 13 of 234. Its causes also had to be mapped to our kinds. The "right table" columns are free of both.
+* **Unusable answers:** Phi gave 285 in 936 runs of the three AI methods, for example kinds of fault that are not on the list; Qwen 82, Gemma 45, Llama 14. They count as wrong.
+* Only small local models (2 to 4 billion parameters) were tested. Nothing here says how a large commercial model would do.
+* The models name a fault on nearly every healthy pipeline, although the prompt allows the answer that nothing is wrong.
+* Repeats differ: depending on the method, 29 to 42 of the 42 hidden faults got the same verdict in all three.
+* Times (median per problem, two jobs sharing one laptop GPU, so only a rough guide): framework 1.7 s, AI methods 6 to 19 s, DQ-RCA 17 to 75 s.

@@ -179,12 +179,10 @@ def _ask_model(ctx: PipelineContext, incident: dict, llm: LLMClient, evidence: l
             "top3": [out["asset"]], "cited": cited}
 
 
-def _llm_rag(ctx: PipelineContext, incident: dict, llm: LLMClient) -> dict:
+def _prepare_rag(ctx: PipelineContext, incident: dict) -> dict:
     hits = ctx.retriever.search(f"{incident['title']} {incident['description']}", top_k=5, mode="hybrid", dependency_distances=None) \
         if ctx.retriever else []
-    pred = _ask_model(ctx, incident, llm, [(_chunk_ev(h.chunk.source), h.chunk.content[:1200]) for h in hits])
-    asset = pred["pred_asset"]
-    return {**pred, "pred_path": [asset] if asset in ctx.graph else [], "steps": 1,
+    return {"evidence": [(_chunk_ev(h.chunk.source), h.chunk.content[:1200]) for h in hits], "target": None, "steps": 1,
             "assets_investigated": len({a for h in hits for a in h.chunk.asset_keys})}
 
 
@@ -230,25 +228,35 @@ def raw_evidence(ctx: PipelineContext, incident: dict) -> list[tuple[str, str]]:
     return items
 
 
-def _llm_direct(ctx: PipelineContext, incident: dict, llm: LLMClient) -> dict:
+def _prepare_direct(ctx: PipelineContext, incident: dict) -> dict:
     ctx.executor.records.clear()
-    pred = _ask_model(ctx, incident, llm, raw_evidence(ctx, incident), max_chars=20000)
-    asset = pred["pred_asset"]
-    return {**pred, "pred_path": [asset] if asset in ctx.graph else [], "steps": 1, "assets_investigated": ctx.graph.number_of_nodes()}
+    return {"evidence": raw_evidence(ctx, incident), "max_chars": 20000, "target": None, "steps": 1, "assets_investigated": ctx.graph.number_of_nodes()}
 
 
-def _llm_agents(ctx: PipelineContext, incident: dict, llm: LLMClient) -> dict:
+def _prepare_agents(ctx: PipelineContext, incident: dict) -> dict:
     """The agents only collect evidence here; their hypotheses, scores and category hints are not shown to the model."""
     ctx.executor.records.clear()
     st = run_investigation(ctx, incident, InvestigationConfig(use_llm=False, hypothesis_validation=False))
     found = [f for f in st["investigation"]["findings"] if f["finding_type"] != "retrieved_document"]
-    pred = _ask_model(ctx, incident, llm, [(f.get("evidence_id") or "", f"{f['title']}. {f.get('detail') or ''}"[:400]) for f in found])
-    asset, si = pred["pred_asset"], st["structured_incident"]
-    target = si.get("dashboard") or si.get("metric_asset")
+    si = st["structured_incident"]
+    return {"evidence": [(f.get("evidence_id") or "", f"{f['title']}. {f.get('detail') or ''}"[:400]) for f in found],
+            "target": si.get("dashboard") or si.get("metric_asset"), "steps": sum(1 for q in st["report"]["diagnostic_queries"] if q["validation_status"] == "accepted") + 2,
+            "assets_investigated": len(st["investigation"]["assets_examined"])}
+
+
+PREPARE = {"llm_direct": _prepare_direct, "llm_rag": _prepare_rag, "llm_agents": _prepare_agents}
+
+
+def _llm_run(ctx: PipelineContext, incident: dict, mode: str, llm: LLMClient, cache: dict) -> dict:
+    """What a model gets to read does not depend on the model or the repeat, so it is collected once per problem."""
+    if mode not in cache:
+        cache[mode] = PREPARE[mode](ctx, incident)
+    p = cache[mode]
+    pred = _ask_model(ctx, incident, llm, p["evidence"], p.get("max_chars", 9000))
+    asset, target = pred["pred_asset"], p["target"]
     linked = asset in ctx.graph and target in ctx.graph and nx.has_path(ctx.graph, asset, target)
     return {**pred, "pred_path": nx.shortest_path(ctx.graph, asset, target) if linked else [asset] if asset in ctx.graph else [],
-            "steps": sum(1 for q in st["report"]["diagnostic_queries"] if q["validation_status"] == "accepted") + 2,
-            "assets_investigated": len(st["investigation"]["assets_examined"])}
+            "steps": p["steps"], "assets_investigated": p["assets_investigated"]}
 
 
 def _chunk_ev(src: dict) -> str:
@@ -417,53 +425,66 @@ def plan_runs(modes: list[str], models: list[str]) -> list[tuple[str | None, lis
 
 
 def run_experiment(modes: list[str], scenario_ids: list[str], embedder: Embedder, llm: LLMClient | list[LLMClient] | None,
-                   progress: Callable[[dict], None] | None = None) -> list[dict]:
-    """Pass one client, or a list of clients to compare models on the same scenarios."""
+                   progress: Callable[[dict], None] | None = None, seeds: list[int] | None = None, finished: list[dict] | None = None) -> list[dict]:
+    """Pass one client, or a list of clients to compare models on the same scenarios.
+
+    `seeds` repeats every run that uses a model once per seed. `finished` holds runs of an interrupted experiment: they are kept, not repeated.
+    """
     clients = {c.config.model: c for c in (llm if isinstance(llm, list) else [llm] if llm else []) if c.enabled}
     if not clients and any(m in LLM_MODES for m in modes):
         raise ValueError("these methods need a language model: " + ", ".join(m for m in modes if m in LLM_MODES))
     batches = plan_runs(modes, list(clients))
+    key = lambda r: (r["mode"], r.get("model"), r.get("seed"), r["scenario_id"])  # noqa: E731
+    kept = {key(r): r for r in finished or []}
     runs: list[dict] = []
-    total = sum(len(b) for _, b in batches) * len(scenario_ids)
+    total = sum(len(b) * (len(seeds) if model and seeds else 1) for model, b in batches) * len(scenario_ids)
+    caches: dict[str, dict] = {}
     prepared: dict[str, tuple[ScenarioBundle, PipelineContext]] = {}
     for model, batch in batches:
         client = clients.get(model) if model else None
-        if client:
+        repeats = seeds if client and seeds else [None]
+        if client and any((m, model, s, sid) not in kept for m in batch for s in repeats for sid in scenario_ids):
             try:
                 client.chat("Reply with OK.", "OK?", max_tokens=5)  # load the model now, so the first run's latency is comparable
             except LLMError as e:
                 log.warning("model warm-up failed for %s: %s", model, e)
         for sid in scenario_ids:
+            todo = [(mode, s) for mode in batch for s in repeats]  # repeats of one prompt follow each other: the server reuses what it has read
+            if all((mode, model, s, sid) in kept for mode, s in todo):
+                runs += [kept[mode, model, s, sid] for mode, s in todo]
+                continue
             if sid not in prepared:
                 sb = load_or_build(sid)
                 bundle = bundle_from_directory(sb.root)
                 prepared[sid] = sb, context_from_bundle(bundle, sb.warehouse_path, embedder, None, name=sid, chunks=chunks_from_bundle(bundle))
             sb, ctx = prepared[sid]
             ctx.llm = client
-            for mode in batch:
-                runs.append(_run_one(ctx, sb, mode, model, client))
+            for mode, seed in todo:
+                if (mode, model, seed, sid) in kept:
+                    runs.append(kept[mode, model, seed, sid])
+                    continue
+                if client and seed is not None:
+                    client.config.seed = seed
+                runs.append(_run_one(ctx, sb, mode, model, client, caches.setdefault(sid, {}), seed))
                 if progress:
                     progress({"done": len(runs), "total": total, "last": runs[-1]})
     return runs
 
 
-def _run_one(ctx: PipelineContext, sb: ScenarioBundle, mode: str, model: str | None, llm: LLMClient | None) -> dict:
+def _run_one(ctx: PipelineContext, sb: ScenarioBundle, mode: str, model: str | None, llm: LLMClient | None,
+             cache: dict | None = None, seed: int | None = None) -> dict:
     ctx._col_cache = {}  # no cache sharing between modes: fair latency / step counts
     ctx.executor._tables = None
     t0 = time.perf_counter()
     rec = {"mode": mode, "model": model, "scenario_id": sb.spec.id, "suite": sb.spec.suite, "fault_type": sb.ground_truth.fault_type,
-           "expected_asset": sb.ground_truth.root_asset}
+           "expected_asset": sb.ground_truth.root_asset, **({"seed": seed} if seed is not None else {})}
     try:
         if mode in ("vector_rag", "hybrid_rag"):
             pred = _rag_baseline(ctx, sb.incident, mode, llm)
         elif mode == "graph_only":
             pred = _graph_baseline(ctx, sb.incident)
-        elif mode == "llm_direct":
-            pred = _llm_direct(ctx, sb.incident, llm)
-        elif mode == "llm_rag":
-            pred = _llm_rag(ctx, sb.incident, llm)
-        elif mode == "llm_agents":
-            pred = _llm_agents(ctx, sb.incident, llm)
+        elif mode in PREPARE:
+            pred = _llm_run(ctx, sb.incident, mode, llm, {} if cache is None else cache)
         elif mode in AGENT_MODES:
             pred = _agent_run(ctx, sb.incident, AGENT_MODES[mode], use_llm=llm is not None)
         else:
