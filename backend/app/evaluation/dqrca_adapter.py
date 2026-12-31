@@ -3,7 +3,7 @@
 DQ-RCA is not copied into this repository. Clone it and install its requirements plus `duckdb` in a separate environment, then:
 
     PYTHONPATH=<dq-rca>/src python dqrca_adapter.py --scenarios <data/scenarios> --suite C --out dqrca.json                 # detection only
-    PYTHONPATH=<dq-rca>/src python dqrca_adapter.py ... --model qwen2.5:3b-instruct --base-url http://127.0.0.1:11436      # with its LLM agent
+    PYTHONPATH=<dq-rca>/src python dqrca_adapter.py ... --models qwen2.5:3b-instruct --base-url http://127.0.0.1:11436      # with its LLM agent
 
 This file only connects the two systems. Profiling checks, learned baselines, lineage correlation, the origin, the prompts, the
 tools and the grounding check are DQ-RCA's own code with its default thresholds.
@@ -30,11 +30,12 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import difflib
+import hashlib
 import json
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import duckdb
 import httpx
@@ -146,6 +147,8 @@ class OllamaTools(BaseChatModel):
     model: str
     base_url: str
     context: int = 8192
+    temperature: float = 0.0
+    seed: int = 0
     tools: list = []
     log: list = []
 
@@ -160,7 +163,7 @@ class OllamaTools(BaseChatModel):
     def _ask(self, messages: list[dict], shape: dict) -> dict | None:
         r = httpx.post(f"{self.base_url}/api/chat", timeout=600, json={
             "model": self.model, "stream": False, "messages": messages, "format": shape,
-            "options": {"temperature": 0, "seed": 0, "num_ctx": self.context, "num_predict": 1200}})
+            "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": self.context, "num_predict": 1200}})
         r.raise_for_status()
         body = r.json()
         text = body["message"]["content"]
@@ -197,7 +200,8 @@ def at(day: dt.date, hour: int, minute: int = 0) -> dt.datetime:
     return dt.datetime.combine(day, dt.time(hour, minute), UTC)
 
 
-def diagnose(root: Path, llm: OllamaTools | None) -> dict:
+def detect(root: Path) -> tuple[dict, Callable[[OllamaTools], dict]]:
+    """Replays the days. Returns the located problem (no language model involved) and a function that lets a model name its cause."""
     read = lambda p: json.loads((root / p).read_text(encoding="utf-8")) if (root / p).exists() else None  # noqa: E731
     manifest, incident = read("dbt_project/target/manifest.json"), read("incident.json")
     commits = (read("git/commits.json") or {}).get("commits", [])
@@ -275,53 +279,91 @@ def diagnose(root: Path, llm: OllamaTools | None) -> dict:
     same = [i for i in relevant if i.batch_id == latest]
     rec: dict[str, Any] = {"level": level.value, "incidents": len(store_incidents), "origin": None, "cause": None}
     if not same:
-        return rec
+        return rec, lambda llm: {}
     best = min(same, key=lambda i: (i.severity.rank, -i.findings[0].score))
     rec.update(origin=best.origin_dataset, batch=best.batch_id, anomaly=best.anomaly_type.value, findings=[f"{f.dataset}: {f.detail}" for f in best.findings[:6]])
-    if llm:
+
+    def ask(llm: OllamaTools) -> dict:
         llm.log.clear()
         deps = IncidentGraphDeps(model=llm, sources=PrefetchSources(store=store, catalog=catalog, clock=clock, changes=source, change_window=dt.timedelta(days=12)),
                                  gate=Quiet(), sink=Quiet(), sampler=wh, config=AgentConfig(ask_humans=False, propose=False))
         state = build_incident_graph(deps).invoke({"incident": best}, {"recursion_limit": 60})
         diagnosis = state.get("diagnosis")
-        rec.update(calls=len(llm.log), cut_off=sum(x["tokens"] >= 1200 for x in llm.log), max_prompt_tokens=max(x["prompt_tokens"] or 0 for x in llm.log), escalated=diagnosis is None,
+        out = dict(calls=len(llm.log), cut_off=sum(x["tokens"] >= 1200 for x in llm.log), max_prompt_tokens=max(x["prompt_tokens"] or 0 for x in llm.log), escalated=diagnosis is None,
                    rejections=state.get("diagnosis_rejections", []), last_reply=llm.log[-1]["reply"])
         if diagnosis:
-            rec.update(cause=diagnosis.primary.cause.value, confidence=diagnosis.primary.confidence, statement=diagnosis.primary.statement)
-    return rec
+            out.update(cause=diagnosis.primary.cause.value, confidence=diagnosis.primary.confidence, statement=diagnosis.primary.statement)
+        return out
+    return rec, ask
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scenarios", required=True, type=Path)
     ap.add_argument("--suite", default="C", help="C | C-hidden | comma-separated scenario ids")
-    ap.add_argument("--model")
+    ap.add_argument("--models", help="comma-separated; without it only the detection runs")
+    ap.add_argument("--seeds", default="0", help="comma-separated: one repeat per seed")
+    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--resume", action="store_true", help="keep the finished runs of an interrupted run with the same --out")
     ap.add_argument("--base-url", default="http://127.0.0.1:11434")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
     hidden = ("c_loans_", "c_energy_", "c_invoicing_")
     ids = sorted(p.name for p in a.scenarios.glob("c_*") if (p / "ground_truth.json").exists())
     ids = [i for i in ids if i.startswith(hidden) == (a.suite == "C-hidden")] if a.suite in ("C", "C-hidden") else a.suite.split(",")
-    llm = OllamaTools(model=a.model, base_url=a.base_url) if a.model else None
-    runs = []
-    for n, sid in enumerate(ids, 1):
-        gt, t0 = json.loads((a.scenarios / sid / "ground_truth.json").read_text(encoding="utf-8")), time.time()
-        rec = {"scenario_id": sid, "suite": "C-hidden" if sid.startswith(hidden) else "C", "mode": "dq_rca", "model": a.model, "fault_type": gt["fault_type"], "expected_asset": gt["root_asset"]}
-        try:
-            rec.update(diagnose(a.scenarios / sid, llm))
-            located = rec["origin"] == gt["root_asset"] if gt["root_asset"] else rec["origin"] is None
-            rec.update(located=located, correct=located and (not gt["root_asset"] or rec["cause"] in accepted(gt["root_category"], gt["root_asset"])))
-        except Exception as e:  # noqa: BLE001 - recorded, not hidden
-            rec["error"] = f"{type(e).__name__}: {e}"[:500]
-        rec["seconds"] = round(time.time() - t0, 1)
-        runs.append(rec)
-        print(f"\r{n}/{len(ids)}", end="", flush=True)
-        if a.out:
-            a.out.write_text(json.dumps({"dq_rca_commit": "758c1a7", "model": a.model, "runs": runs}, indent=1), encoding="utf-8")
-    faults, healthy = [r for r in runs if r["expected_asset"]], [r for r in runs if not r["expected_asset"]]
+    built = {(a.scenarios / i / "generator.txt").read_text(encoding="utf-8") if (a.scenarios / i / "generator.txt").exists() else "" for i in ids}
+    if len(built) > 1:
+        ap.error("the problems were built by different versions of the generator; remove left-over folders and build them again")
+    models = a.models.split(",") if a.models else [None]
+    seeds = [int(x) for x in a.seeds.split(",")] if a.models else [None]
+    settings = {"dq_rca_commit": "758c1a7", "models": models, "seeds": seeds, "temperature": a.temperature, "scenarios": ids,
+                "adapter": hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()}
+    runs: list[dict] = []
+    if a.resume and a.out and a.out.exists():
+        old = json.loads(a.out.read_text(encoding="utf-8"))
+        if {k: old.get(k) for k in settings} != settings:
+            ap.error("cannot resume: the code or the settings changed since this run started")
+        runs = [r for r in old["runs"] if "error" not in r]
+    done = {(r["model"], r["seed"], r["scenario_id"]) for r in runs}
+    found: dict[str, tuple[dict, Callable]] = {}
+    total = len(models) * len(seeds) * len(ids)
+    for model in models:  # one model at a time, because switching models on a small GPU is slow
+        for sid in ids:
+            gt = json.loads((a.scenarios / sid / "ground_truth.json").read_text(encoding="utf-8"))
+            for seed in seeds:
+                if (model, seed, sid) in done:
+                    continue
+                t0 = time.time()
+                rec = {"scenario_id": sid, "suite": "C-hidden" if sid.startswith(hidden) else "C", "mode": "dq_rca", "model": model, "seed": seed,
+                       "fault_type": gt["fault_type"], "expected_asset": gt["root_asset"]}
+                try:
+                    if sid not in found:
+                        found[sid] = detect(a.scenarios / sid)
+                    base, ask = found[sid]
+                    rec.update(base)
+                    if model:
+                        rec.update(ask(OllamaTools(model=model, base_url=a.base_url, temperature=a.temperature, seed=seed, log=[])))
+                    located = rec["origin"] == gt["root_asset"] if gt["root_asset"] else rec["origin"] is None
+                    rec.update(located=located, correct=located and (not gt["root_asset"] or rec["cause"] in accepted(gt["root_category"], gt["root_asset"])))
+                except Exception as e:  # noqa: BLE001 - recorded, not hidden
+                    rec["error"] = f"{type(e).__name__}: {e}"[:500]
+                rec["seconds"] = round(time.time() - t0, 1)
+                runs.append(rec)
+                print(f"\r{len(runs)}/{total}", end="", flush=True)
+                if a.out:
+                    tmp = a.out.with_suffix(".tmp")  # written completely, then swapped, so an interruption cannot damage the file
+                    tmp.write_text(json.dumps({**settings, "runs": runs}, indent=1), encoding="utf-8")
+                    tmp.replace(a.out)
+                if len(runs) >= 6 and all("error" in r for r in runs[-6:]):  # the model server is probably down
+                    raise SystemExit(f"\nstopped after 6 errors in a row ({rec['error']}); continue later with --resume")
     ok = lambda rs, k: sum(bool(r.get(k)) for r in rs)  # noqa: E731
-    print(f"\n{a.model or 'detection only'}: faults {len(faults)} located {ok(faults, 'located')} correct {ok(faults, 'correct')} no answer "
-          f"{sum(r.get('origin') is None and 'error' not in r for r in faults)} | healthy {len(healthy)} false alarms {len(healthy) - ok(healthy, 'located')} | errors {ok(runs, 'error')}")
+    for model in models:
+        for seed in seeds:
+            rs = [r for r in runs if (r["model"], r["seed"]) == (model, seed)]
+            faults, healthy = [r for r in rs if r["expected_asset"]], [r for r in rs if not r["expected_asset"]]
+            print(f"\n{model or 'detection only'} seed {seed}: faults {len(faults)} located {ok(faults, 'located')} correct {ok(faults, 'correct')} no answer "
+                  f"{sum(r.get('origin') is None and 'error' not in r for r in faults)} | healthy {len(healthy)} false alarms {len(healthy) - ok(healthy, 'located')} | errors {ok(rs, 'error')}", end="")
+    print()
 
 
 if __name__ == "__main__":

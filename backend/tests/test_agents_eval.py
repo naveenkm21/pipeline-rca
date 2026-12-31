@@ -152,3 +152,37 @@ def test_unusable_reply_is_wrong_on_a_control_and_no_fault_is_right(tmp_root):
 def test_model_methods_refuse_to_run_without_a_model():
     with pytest.raises(ValueError):
         run_experiment(["llm_rag"], ["filter_change_a"], HashingEmbedder(), None)
+
+
+def test_repeats_use_their_seed_and_an_interrupted_run_continues(tmp_root):
+    good, _ = _fake_llm("good", '{"reason": "x", "asset": "fct_revenue", "category": "filter_change", "evidence": [1]}')
+    used, chat = [], good.chat
+    good.chat = lambda *a, **k: (used.append(good.config.seed), chat(*a, **k))[1]
+    args = (["graph_only", "llm_rag", "llm_agents"], ["filter_change_a"], HashingEmbedder(), good)
+    runs = run_experiment(*args, seeds=[1, 2])
+    assert [(r["mode"], r.get("seed")) for r in runs] == [("graph_only", None), ("llm_rag", 1), ("llm_rag", 2), ("llm_agents", 1), ("llm_agents", 2)]
+    assert used[1:] == [1, 2, 1, 2]  # the first call only loads the model
+    used.clear()
+    again = run_experiment(*args, seeds=[1, 2], finished=runs[:3])
+    assert again[:3] == runs[:3] and len(again) == 5 and used[1:] == [1, 2]
+    used.clear()
+    assert run_experiment(*args, seeds=[1, 2], finished=runs) == runs and used == []
+
+
+def test_finished_runs_are_read_back_without_errors_and_cut_off_lines(tmp_path):
+    from app.evaluation.cli import read_finished
+    f = tmp_path / "x.jsonl"
+    f.write_text('{"mode": "a"}\n{"mode": "b", "error": "timeout"}\n{"mode": "c", "sc', encoding="utf-8")
+    assert read_finished(f) == [{"mode": "a"}] and f.read_text(encoding="utf-8") == '{"mode": "a"}\n'
+
+
+def test_cli_stops_when_the_model_server_is_down(tmp_root, monkeypatch, capsys):
+    import sys
+
+    from app.evaluation import cli
+    failing = lambda *a, **k: [a[4]({"done": i + 1, "total": 9, "last": {"mode": "llm_rag", "error": "LLMError: refused"}}) for i in range(9)]  # noqa: E731
+    monkeypatch.setattr(cli, "run_experiment", failing)
+    monkeypatch.setattr(sys, "argv", ["cli", "--modes", "graph_only", "--scenarios", "filter_change_a", "--out", str(tmp_root / "down.json")])
+    with pytest.raises(SystemExit, match="errors in a row"):
+        cli.main()
+    assert not (tmp_root / "down.json").exists() and len((tmp_root / "down.json.partial.jsonl").read_text().splitlines()) == cli.MAX_ERRORS

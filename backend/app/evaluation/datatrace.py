@@ -224,9 +224,9 @@ def predict(ctx: PipelineContext, incident: dict, env, mode: str, llm: LLMClient
     if mode == "full":
         return runner._agent_run(ctx, incident, {}, use_llm=False)
     if mode == "llm_rag":
-        return runner._llm_rag(ctx, incident, llm)
+        return runner._llm_run(ctx, incident, "llm_rag", llm, {})
     if mode == "llm_agents":
-        return runner._llm_agents(ctx, incident, llm)
+        return runner._llm_run(ctx, incident, "llm_agents", llm, {})
     if mode == "llm_direct":
         return runner._ask_model(ctx, incident, llm, direct_evidence(env))
     raise ValueError(f"unknown mode {mode}")

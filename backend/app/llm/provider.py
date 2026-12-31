@@ -31,13 +31,14 @@ class LLMConfig:
     timeout: float
     temperature: float
     context_tokens: int = 4096
+    seed: int = 0
 
     @classmethod
     def from_settings(cls, s: Settings, overrides: dict | None = None) -> "LLMConfig":
         o = overrides or {}
         return cls(provider=(o.get("provider") or s.llm_provider).lower(), model=o.get("model") or s.llm_model,
                    base_url=(o.get("base_url") or s.llm_base_url).rstrip("/"), api_key=s.llm_api_key,
-                   timeout=s.llm_timeout_seconds, temperature=s.llm_temperature,
+                   timeout=s.llm_timeout_seconds, temperature=o.get("temperature", s.llm_temperature),
                    context_tokens=s.llm_context_tokens)
 
 
@@ -74,7 +75,7 @@ class LLMClient:
                     body: dict[str, Any] = {"model": c.model, "stream": False,
                                             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                                             "options": {"temperature": c.temperature, "num_predict": max_tokens,
-                                                        "num_ctx": c.context_tokens, "seed": 0}}
+                                                        "num_ctx": c.context_tokens, "seed": c.seed}}
                     if json_mode:
                         body["format"] = "json"
                     r = http.post(f"{c.base_url}/api/chat", json=body)
