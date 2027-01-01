@@ -37,12 +37,14 @@ from app.agents.builders import bundle_from_directory, chunks_from_bundle, conte
 from app.agents.context import CATEGORIES, InvestigationConfig, PipelineContext, null_emitter
 from app.agents.orchestrator import run_investigation
 from app.core.config import get_settings
-from app.evaluation import suite_c
+from app.evaluation import suite_c, suite_l
 from app.evaluation.scenarios import GroundTruth, ScenarioBundle, ScenarioSpec, build_scenario, catalog, get_spec
 from app.graph.lineage import upstream_closure
 from app.graph.sql_analysis import diff_sql
 from app.agents.change_investigation import CHANGE_CATEGORY
 from app.llm.provider import LLMClient, LLMError
+from app.agents.autonomous import investigate_autonomously, verify_answer
+from app.agents.autonomous.verify import KEEP
 from app.llm.sanitize import wrap_untrusted
 from app.retrieval.embeddings import Embedder
 
@@ -57,7 +59,9 @@ AGENT_MODES = {
 }
 BASELINE_MODES = ["vector_rag", "hybrid_rag", "graph_only"]
 ALL_MODES = BASELINE_MODES + list(AGENT_MODES)
-LLM_MODES = ["llm_direct", "llm_rag", "llm_agents"]  # need a language model
+AUTO_MODES = ["autonomous", "autonomous_checked"]  # the model chooses its own checks; the second drops answers the data do not support
+LARGE_MODES = ["llm_whole", "llm_upstream"]  # one simple call made for large warehouses (suite L)
+LLM_MODES = ["llm_direct", "llm_rag", "llm_agents"] + AUTO_MODES  # need a language model
 MODEL_FREE_MODES = {"graph_only"}  # never call a model, so they run once however many models are compared
 INVALID_ANSWER = "(unusable answer)"
 MODE_LABELS = {
@@ -66,7 +70,9 @@ MODE_LABELS = {
     "ablation_no_dependency_retrieval": "Ablation: no dependency-aware retrieval",
     "ablation_no_correlation": "Ablation: no multi-agent evidence correlation",
     "ablation_no_validation": "Ablation: no hypothesis validation",
-    "llm_direct": "Model decides from the raw files (one simple call)", "llm_rag": "Model decides from RAG results", "llm_agents": "Model decides from our agents' evidence",
+    "llm_direct": "Model decides from the raw files (one simple call)", "llm_whole": "One simple call, the whole warehouse uncut", "llm_upstream": "One simple call, only what the figure depends on",
+    "llm_rag": "Model decides from RAG results", "llm_agents": "Model decides from our agents' evidence",
+    "autonomous": "Autonomous agent (chooses its own checks)", "autonomous_checked": "Autonomous agent, answer checked against the data",
 }
 ARTIFACT_PREFIXES = ("commit:", "log:", "dq:", "schema:", "run:", "doc:")
 _LEX = {
@@ -81,16 +87,17 @@ def scenario_dir(sid: str) -> Path:
 
 
 def find_spec(sid: str) -> ScenarioSpec:
-    return next((s for s in suite_c.catalog() if s.id == sid), None) or get_spec(sid)
+    return next((s for s in suite_c.catalog() + suite_l.catalog() if s.id == sid), None) or get_spec(sid)
 
 
 def load_or_build(sid: str) -> ScenarioBundle:
     d, spec = scenario_dir(sid), find_spec(sid)
-    if spec.suite.startswith("C"):
+    if spec.suite.startswith(("C", "L")):
+        source = [suite_c] if spec.suite.startswith("C") else [suite_c, suite_l]
         # rebuilt whenever the generator changed, so a stale problem is never scored
-        stamp, version = d / "generator.txt", hashlib.sha256(Path(suite_c.__file__).read_bytes()).hexdigest()
+        stamp, version = d / "generator.txt", hashlib.sha256(b"".join(Path(m.__file__).read_bytes() for m in source)).hexdigest()
         if not stamp.exists() or stamp.read_text() != version:
-            sb = suite_c.build(spec, d)
+            sb = source[-1].build(spec, d)
             stamp.write_text(version)
             return sb
     if not (d / "ground_truth.json").exists() or not (d / "warehouse.duckdb").exists():
@@ -186,11 +193,11 @@ def _prepare_rag(ctx: PipelineContext, incident: dict) -> dict:
             "assets_investigated": len({a for h in hits for a in h.chunk.asset_keys})}
 
 
-def raw_evidence(ctx: PipelineContext, incident: dict) -> list[tuple[str, str]]:
+def raw_evidence(ctx: PipelineContext, incident: dict, log_chars: int = 1500) -> list[tuple[str, str]]:
     """What a person could paste into a chat, in a fixed order that does not depend on the symptom: test results, logs, code changes,
     the SQL of every model, and plain statistics of every table. No finding, ranking or comparison made by our agents."""
     items = [(f"dq:{t['test']}", f"Test {t['test']} on {t['asset_key']}: {t['status']}, {t.get('failures') or 0} failing rows") for t in ctx.dq_results]
-    items += [(f"log:{g['name']}", f"{g['name']}:\n{g['content'][-1500:]}") for g in ctx.logs]
+    items += [(f"log:{g['name']}", f"{g['name']}:\n{g['content'][-log_chars:]}") for g in ctx.logs]
     seen: dict[str, list[dict]] = {}
     for snap in sorted(ctx.schema_snapshots, key=lambda x: x.get("captured_at") or ""):
         seen.setdefault(snap["asset_key"], []).append(snap)
@@ -233,6 +240,36 @@ def _prepare_direct(ctx: PipelineContext, incident: dict) -> dict:
     return {"evidence": raw_evidence(ctx, incident), "max_chars": 20000, "target": None, "steps": 1, "assets_investigated": ctx.graph.number_of_nodes()}
 
 
+def _prepare_whole(ctx: PipelineContext, incident: dict) -> dict:
+    """As llm_direct, but nothing is cut, however large the warehouse is."""
+    ctx.executor.records.clear()
+    return {"evidence": raw_evidence(ctx, incident, 10**7), "max_chars": 10**7, "target": None, "steps": 1, "assets_investigated": ctx.graph.number_of_nodes()}
+
+
+def _upstream_only(ctx: PipelineContext, incident: dict) -> PipelineContext:
+    """The reported figure and everything it depends on. Files, tests, changes and log lines about other tables are left out; nothing else is judged."""
+    si = metric_interpreter.interpret(ctx, incident, use_llm=False, emit=null_emitter)
+    target = si.get("dashboard") or si.get("metric_asset")
+    if target not in ctx.graph:
+        return ctx
+    keep = {target, *nx.ancestors(ctx.graph, target)}
+    part = copy.copy(ctx)
+    part.graph = ctx.graph.subgraph(keep).copy()
+    part.dq_results = [t for t in ctx.dq_results if t["asset_key"] in keep]
+    part.schema_snapshots = [s for s in ctx.schema_snapshots if s["asset_key"] in keep]
+    part.commits = [{**c, "files": files} for c in ctx.commits if (files := [f for f in c["files"] if Path(f["path"]).stem in keep])]
+    others = set(ctx.graph.nodes) - keep
+    part.logs = [{**g, "content": "\n".join(line for line in g["content"].splitlines() if not others & set(re.findall(r"\w+", line)))} for g in ctx.logs]
+    return part
+
+
+def _prepare_upstream(ctx: PipelineContext, incident: dict) -> dict:
+    ctx.executor.records.clear()
+    part = _upstream_only(ctx, incident)
+    return {"evidence": raw_evidence(part, incident, 10**7), "max_chars": 10**7, "target": None, "steps": 1,
+            "assets_investigated": part.graph.number_of_nodes(), "shown": part}
+
+
 def _prepare_agents(ctx: PipelineContext, incident: dict) -> dict:
     """The agents only collect evidence here; their hypotheses, scores and category hints are not shown to the model."""
     ctx.executor.records.clear()
@@ -244,7 +281,7 @@ def _prepare_agents(ctx: PipelineContext, incident: dict) -> dict:
             "assets_investigated": len(st["investigation"]["assets_examined"])}
 
 
-PREPARE = {"llm_direct": _prepare_direct, "llm_rag": _prepare_rag, "llm_agents": _prepare_agents}
+PREPARE = {"llm_direct": _prepare_direct, "llm_whole": _prepare_whole, "llm_upstream": _prepare_upstream, "llm_rag": _prepare_rag, "llm_agents": _prepare_agents}
 
 
 def _llm_run(ctx: PipelineContext, incident: dict, mode: str, llm: LLMClient, cache: dict) -> dict:
@@ -252,11 +289,38 @@ def _llm_run(ctx: PipelineContext, incident: dict, mode: str, llm: LLMClient, ca
     if mode not in cache:
         cache[mode] = PREPARE[mode](ctx, incident)
     p = cache[mode]
-    pred = _ask_model(ctx, incident, llm, p["evidence"], p.get("max_chars", 9000))
+    pred = _ask_model(p.get("shown") or ctx, incident, llm, p["evidence"], p.get("max_chars", 9000))
     asset, target = pred["pred_asset"], p["target"]
     linked = asset in ctx.graph and target in ctx.graph and nx.has_path(ctx.graph, asset, target)
     return {**pred, "pred_path": nx.shortest_path(ctx.graph, asset, target) if linked else [asset] if asset in ctx.graph else [],
             "steps": p["steps"], "assets_investigated": p["assets_investigated"]}
+
+
+def _autonomous(ctx: PipelineContext, incident: dict, mode: str, llm: LLMClient, cache: dict) -> dict:
+    """Both modes read the same run, so they differ only in the final check. Time of the shared run is counted for both."""
+    key = ("autonomous", llm.config.model, llm.config.seed, llm.config.temperature)
+    if key not in cache:
+        ctx.executor.records.clear()
+        t0 = time.perf_counter()
+        run = investigate_autonomously(ctx, incident, llm)
+        cache[key] = {**run, "queries": len(ctx.executor.records), "ms": (time.perf_counter() - t0) * 1000, "fresh": True}
+    run = cache[key]
+    extra_ms, run["fresh"] = 0 if run["fresh"] else run["ms"], False
+    answer = run["answer"] or {"table": INVALID_ANSWER, "kind": None}
+    asset, kind, check = answer["table"], answer["kind"], None
+    if mode == "autonomous_checked" and run["answer"]:
+        check = verify_answer(ctx, asset, kind, _d(run["day"]) if run["day"] else None)
+        if check["status"] not in KEEP:
+            asset, kind = None, None
+    elif mode == "autonomous_checked":
+        asset = None  # an unusable reply is no diagnosis; the plain mode still counts it as wrong
+    linked = asset in ctx.graph and run["target"] in ctx.graph and nx.has_path(ctx.graph, asset, run["target"])
+    cited = sorted({e for s in run["steps"] if s["table"] == asset for e in s["evidence"]}) if asset else []
+    return {"pred_asset": asset, "pred_category": kind, "conclusion": "strongly_supported" if asset else "inconclusive", "top3": [asset] if asset else [],
+            "pred_path": nx.shortest_path(ctx.graph, asset, run["target"]) if linked else [asset] if asset in ctx.graph else [], "cited": cited,
+            "steps": run["queries"], "assets_investigated": len({s["table"] for s in run["steps"] if s["table"]}), "used_llm": True, "invalid": run["invalid"],
+            "extra_ms": extra_ms, "trace": {"answer": run["answer"], "check": check, "model_calls": len(run["steps"]), "unreadable": run["unreadable"],
+                                            "steps": [{k: s[k] for k in ("step", "call", "thought", "result")} for s in run["steps"]]}}
 
 
 def _chunk_ev(src: dict) -> str:
@@ -431,8 +495,8 @@ def run_experiment(modes: list[str], scenario_ids: list[str], embedder: Embedder
     `seeds` repeats every run that uses a model once per seed. `finished` holds runs of an interrupted experiment: they are kept, not repeated.
     """
     clients = {c.config.model: c for c in (llm if isinstance(llm, list) else [llm] if llm else []) if c.enabled}
-    if not clients and any(m in LLM_MODES for m in modes):
-        raise ValueError("these methods need a language model: " + ", ".join(m for m in modes if m in LLM_MODES))
+    if not clients and any(m in LLM_MODES + LARGE_MODES for m in modes):
+        raise ValueError("these methods need a language model: " + ", ".join(m for m in modes if m in LLM_MODES + LARGE_MODES))
     batches = plan_runs(modes, list(clients))
     key = lambda r: (r["mode"], r.get("model"), r.get("seed"), r["scenario_id"])  # noqa: E731
     kept = {key(r): r for r in finished or []}
@@ -483,6 +547,8 @@ def _run_one(ctx: PipelineContext, sb: ScenarioBundle, mode: str, model: str | N
             pred = _rag_baseline(ctx, sb.incident, mode, llm)
         elif mode == "graph_only":
             pred = _graph_baseline(ctx, sb.incident)
+        elif mode in AUTO_MODES:
+            pred = _autonomous(ctx, sb.incident, mode, llm, {} if cache is None else cache)
         elif mode in PREPARE:
             pred = _llm_run(ctx, sb.incident, mode, llm, {} if cache is None else cache)
         elif mode in AGENT_MODES:
@@ -492,6 +558,9 @@ def _run_one(ctx: PipelineContext, sb: ScenarioBundle, mode: str, model: str | N
         detail = {"top3": pred["top3"], "path": pred["pred_path"], "cited": pred["cited"]}
         if pred.get("answer"):
             detail["answer"] = pred["answer"]
+        if pred.get("trace"):
+            detail["trace"] = pred["trace"]
+            t0 -= pred["extra_ms"] / 1000
         rec.update(pred_asset=pred["pred_asset"], pred_category=pred["pred_category"], conclusion=pred["conclusion"],
                    metrics=score_run(pred, sb.ground_truth), detail=detail)
     except Exception as e:  # noqa: BLE001 - a failing run is recorded, not hidden
