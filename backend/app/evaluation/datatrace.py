@@ -44,7 +44,7 @@ log = logging.getLogger(__name__)
 
 PROJECTS = ("ecom", "retails", "warehouse")
 MODEL_FREE = ["symptom", "hybrid_rag", "graph_only", "full"]
-WITH_MODEL = ["llm_rag", "llm_agents", "llm_direct"]
+WITH_MODEL = ["llm_rag", "llm_agents", "llm_direct", "autonomous", "autonomous_checked"]
 CATEGORY_OF = {
     "null_injection": "data_quality", "duplicate_pk": "duplicate_records", "unenforced_unique": "duplicate_records",
     "incorrect_join_key": "join_change", "dropped_join_predicate": "join_change", "off_by_one_temporal": "filter_change",
@@ -227,6 +227,9 @@ def predict(ctx: PipelineContext, incident: dict, env, mode: str, llm: LLMClient
         return runner._llm_run(ctx, incident, "llm_rag", llm, {})
     if mode == "llm_agents":
         return runner._llm_run(ctx, incident, "llm_agents", llm, {})
+    if mode in runner.AUTO_MODES:
+        cache = ctx.__dict__.setdefault("_autonomous_runs", {})
+        return runner._autonomous(ctx, incident, mode, llm, cache)
     if mode == "llm_direct":
         return runner._ask_model(ctx, incident, llm, direct_evidence(env))
     raise ValueError(f"unknown mode {mode}")

@@ -104,6 +104,16 @@ methods let **the model alone decide**, with one identical prompt for every mode
 | `llm_rag` | the top-5 hybrid RAG chunks |
 | `llm_agents` | the findings our agents collected: code changes, test results, logs, volume and value profiles, where the anomaly first appears |
 
+Two methods let the model also **choose what to look at** (`app/agents/autonomous/`, results in 6.10):
+
+| Mode | What it does |
+|---|---|
+| `autonomous` | the model picks one check from a fixed list of nine, reads the result and continues or answers. It sees no finding, hint or score of our agents |
+| `autonomous_checked` | the same run, but the answer is dropped ("no conclusion") unless a check that does not involve the model supports it |
+
+Limits: 10 model calls, 300 seconds, at least 4 checks before an answer, only tables upstream of the reported figure, the same kind of check at most twice in a row.
+The model chooses a check and its table and columns from lists. It writes no SQL; every query is a template that passes the read-only validator. The fixed workflow is not changed.
+
 Comparing the rows for one model shows what the agents' evidence adds. Comparing models within a row shows what the model adds.
 
 * The agents' category hints, hypotheses, scores and validation results are withheld. Their findings are still processed
@@ -549,7 +559,108 @@ Limits:
 * **DQ-RCA's kind of fault depends on the model.** It was built for a much larger model. In 229 of 234 located incidents Gemma cited no evidence, and DQ-RCA's own check rejected its
   answer; this is why Gemma scores 0 (its interval of 0% to 0% is an artefact of the bootstrap). Without a cause: Phi 124, Qwen 32, Llama 13 of 234. Its causes also had to be mapped to our kinds. The "right table" columns are free of both.
 * **Unusable answers:** Phi gave 285 in 936 runs of the three AI methods, for example kinds of fault that are not on the list; Qwen 82, Gemma 45, Llama 14. They count as wrong.
-* Only small local models (2 to 4 billion parameters) were tested. Nothing here says how a large commercial model would do.
+* Only small local models (2 to 4 billion parameters) were tested. For a large commercial model see section 6.11.
 * The models name a fault on nearly every healthy pipeline, although the prompt allows the answer that nothing is wrong.
 * Repeats differ: depending on the method, 29 to 42 of the 42 hidden faults got the same verdict in all three.
 * Times (median per problem, two jobs sharing one laptop GPU, so only a rough guide): framework 1.7 s, AI methods 6 to 19 s, DQ-RCA 17 to 75 s.
+
+### 6.10 Autonomous mode: first development result
+
+Question: does a small model that chooses its own checks do better than the fixed workflow? Qwen 2.5 3B, temperature 0, one run, the **open half** of Suite C (40 faults, 10 healthy).
+The open half was used for improving the fixed workflow and for repairing this mode, so these are development numbers, not a fair comparison.
+
+| Method | table + kind (40) | right table (40) | names a fault on healthy (10) |
+|---|---|---|---|
+| Fixed workflow (`full`), tuned on these problems | 39 | 39 | 0 |
+| Qwen with our agents' evidence, 3 repeats | 14 to 15 | 19 to 25 | 8 to 10 |
+| Qwen, one simple call, 3 repeats | 5 to 6 | 11 | 9 to 10 |
+| **Autonomous, Qwen** | **2** | **6** | **10** |
+| **Autonomous, answer checked, Qwen** | **1** | **3** | **0** |
+
+The rows with repeats come from the final run (6.9), at temperature 0.2.
+
+* **Choosing its own checks made this model worse** than giving it the same kind of facts in one call.
+* **It does not follow its own evidence.** Of 43 answers that name a table, only 18 name one the model had looked at. None of the 6 right tables was looked at, so those are closer to guesses.
+  198 of 232 table checks went to source tables, which come first in the list.
+* **"Nothing is broken" was used 7 times, each time on a broken pipeline**, never on a healthy one.
+* **The final check stops wrong answers but finds nothing itself.** It removed all 10 false alarms and cut wrong diagnoses on faults from 31 to 9, but it also dropped 3 of the 6 right tables.
+* Median time 34 s per problem, against 1.9 s for the fixed workflow.
+
+Changes made after two trials on 5 of these problems: finished checks are no longer offered, checks that cannot return anything are left out, the most informative checks come first, and the
+final check no longer accepts a failed test in a later table as support. Nothing was changed after the 50-problem run.
+
+Limits: one small model, one run, problems that were already known. This says nothing about larger models. A fair test needs new problems.
+
+**Large hosted model.** The same methods can be run with a large paid model: copy `backend/large.env.example` to
+`large.env`, fill it in, and add `--env-file large.env --llm` to the command. The spending limit covers all runs together: a request that could
+pass it is not sent. Two differences from the local models must be reported with any result: such models think before they answer and accept
+no temperature setting, so runs are not exactly repeatable; and the reply format is described in the prompt instead of being enforced.
+
+One run with Claude Sonnet 5.6 on the open half (40 faults, 10 healthy). These are development numbers, not a final test: the autonomous mode was
+built while looking at some of these problems. 200 runs, no errors, no unusable answers, about $3.09.
+
+| Method | Table and kind | Table | False alarms | Median time |
+|---|---|---|---|---|
+| Large model, one simple call | 35/40 | 36/40 | 0/10 | 9 s |
+| Large model, our agents' evidence | 34/40 | 36/40 | 5/10 | 7 s |
+| Large model, autonomous | 34/40 | 35/40 | 0/10 | 31 s |
+| Large model, autonomous, answer checked | 25/40 | 25/40 | 0/10 | 32 s |
+| Qwen 2.5 3B, autonomous | 2/40 | 6/40 | 10/10 | 34 s |
+| Qwen 2.5 3B, autonomous, answer checked | 1/40 | 3/40 | 0/10 | 34 s |
+
+* The model, not the loop, was the weak part of the first autonomous result.
+* With this model the autonomous steps show no advantage over one simple call, and take more than three times as long.
+* The check of the answer against the data hurts here: it dropped 9 right answers and 3 wrong ones. "Nothing measurable shows this fault" is
+  a limit of the check, not proof that the answer is wrong.
+* Our agents' evidence led the large model to 5 false alarms on 10 healthy pipelines; from the raw files it had none.
+* The fixed workflow's 39/40 on these problems cannot be compared with this table, because it was improved on them.
+
+### 6.11 A large paid model on the hidden half
+
+Added after the final comparison and not part of its plan. Claude Sonnet 5.6, one run on 2026-12-31, same prompts, scoring and statistics as section 6.9. The method was fixed
+before the run and only totals were read. Four of 108 runs lost the internet connection and were repeated; no other run was repeated. Cost about $1.
+p is corrected for the two comparisons in this table only. The framework's row is the one of section 6.9.
+
+| Method | Right table and kind, of 42 | 95% interval | p | Right table, of 42 | p | False alarms, of 12 | p |
+|---|---|---|---|---|---|---|---|
+| Large model, one simple call | 38 (90%) | 78% to 96% | 0.005 | 42 (100%) | <0.001 | 1 | 1.000 |
+| Full framework, no model | 24 (57%) | 42% to 71% | – | 26 (62%) | – | 0 | – |
+| Large model, our agents' evidence | 23 (55%) | 40% to 69% | 1.000 | 27 (64%) | 1.000 | 6 | 0.062 |
+
+**What this shows**
+
+* **One simple call to a large model beats the framework on these problems**, for the right table and for table and kind together. The framework is better only than the small
+  local models of section 6.9.
+* **Our agents' evidence holds the large model back**: 23 against 38 with the raw files. The agents leave out facts that the model needs, and what they pass on led to 6 false
+  alarms on 12 healthy pipelines.
+* The framework needs no paid service, sends no data outside, takes about 2 s against 8 s, gives the same answer every time, and raised no false alarm (1 against 0 is no proven difference).
+
+**Limits**
+
+* **The pipelines are small.** In a sample of six open problems, the tests, logs, changes, SQL and statistics of 9 to 11 nodes came to 4,000 to 7,000 characters, so everything fits into
+  one prompt. Real warehouses have hundreds of tables. For a first trial with larger ones see section 6.12.
+* We checked the prompts of those six open problems for the answer: no root cause, fault label or problem name appears in them.
+* The problems were drafted with an AI assistant from the maker of this model, which may favour it. Problems written by other people are needed.
+* One model, one run, no temperature setting, so a repeat may differ slightly.
+
+### 6.12 Large warehouses: first trial
+
+Suite L puts the problems of suite C into a warehouse of about 330 assets: two more layers behind every source, three more reports, and 28 other departments with their own data,
+failing tests, model changes, a failed model and an incomplete load. The other departments are not connected to the reported figure. Generator: `app/evaluation/suite_l.py`.
+
+Five problems from the open half (4 faults, 1 healthy), chosen before any run, 2026-12-31. Same large model as in section 6.11, one run.
+
+| Method | Right | Cost for 5 | Input tokens for 5 | Answer time per problem |
+|---|---|---|---|---|
+| Full framework, no model | 5/5 | free | – | 3 to 9 s |
+| Framework without the dependency graph | 2/5 | free | – | 36 to 89 s |
+| Graph only | 2/5 | free | – | under 1 s |
+| Large model, one call, only what the figure depends on (17 to 19 assets) | 5/5 | $0.08 | 29,000 | 7 to 21 s |
+| Large model, one call, the whole warehouse uncut | 5/5 | $0.89 | 436,000 | 162 to 233 s |
+
+* The framework needs the dependency graph here. Without it, it blamed a failed model of another department in all three problems it got wrong.
+* For the large model the graph changed the cost, not the accuracy: about 12 times cheaper and 15 times fewer tokens, with the same answers.
+* Most of the time of the whole-warehouse call is spent on reading statistics of 300 tables, one connection per query, not on the model.
+
+**Limits.** Five problems prove nothing about accuracy: with 5 of 5 the 95% interval still starts at 57%. The framework was improved on the small versions of these problems.
+Because the other departments are unconnected, the graph removes them perfectly; shared tables would make this harder. The affected part has only 17 to 19 assets.
