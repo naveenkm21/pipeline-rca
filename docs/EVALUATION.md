@@ -664,3 +664,40 @@ Five problems from the open half (4 faults, 1 healthy), chosen before any run, 2
 
 **Limits.** Five problems prove nothing about accuracy: with 5 of 5 the 95% interval still starts at 57%. The framework was improved on the small versions of these problems.
 Because the other departments are unconnected, the graph removes them perfectly; shared tables would make this harder. The affected part has only 17 to 19 assets.
+
+### 6.13 Large warehouses: all hidden problems
+
+All 54 hidden problems (42 faults, 12 healthy) in the warehouse of section 6.12, one run on 2027-01-01, no errors. The four methods, the statistics of section 6.9 and the reference (`full`)
+were fixed before the run, and only totals were read. Before the run one generator bug was fixed: two departments used the same table name. This run is not part of the plan of section 4.1.
+p is corrected for the three comparisons in this table.
+
+| Method | Right table and kind, of 42 | 95% interval | p | Right table, of 42 | p | False alarms, of 12 | p |
+|---|---|---|---|---|---|---|---|
+| Large model, one call, only what the figure depends on | 38 (90%) | 78% to 96% | <0.001 | 40 (95%) | <0.001 | 1 | 1.000 |
+| Full framework, no model | 22 (52%) | 38% to 67% | – | 24 (57%) | – | 0 | – |
+| Graph only | 12 (29%) | 17% to 44% | 0.006 | 12 (29%) | 0.002 | 3 | 0.500 |
+| Framework without the dependency graph | 7 (17%) | 8% to 31% | <0.001 | 7 (17%) | <0.001 | 12 | 0.001 |
+
+The same problems, small (sections 6.9 and 6.11) against large. These paired comparisons were added after the run, and p is not corrected:
+
+| Method | Table and kind, small → large | p | False alarms, small → large | p |
+|---|---|---|---|---|
+| Large model, one call (small: everything; large: only what the figure depends on) | 38 → 38 | 1.000 | 1 → 1 | 1.000 |
+| Full framework | 24 → 22 | 0.500 | 0 → 0 | 1.000 |
+| Graph only | 12 → 12 | 1.000 | 3 → 3 | 1.000 |
+| Framework without the dependency graph | 16 → 7 | 0.004 | 0 → 12 | <0.001 |
+
+**What this shows**
+
+* **The dependency graph matters more when the warehouse is large.** Without it the framework fell from 16 to 7 right answers and named a fault on all 12 healthy pipelines. With it, no clear loss was seen.
+* **The best method is one call to a large model that receives only the part the graph selects.** It cost $0.72 for 54 problems, about 1.3 cents each (237,000 input tokens), with a median time of 13 s.
+* **The fixed agents are not the best method at this size either**: 22 against 38. They still need no paid service, send no data outside, take about 5 s and raised no false alarm
+  (0 against 1 is no proven difference).
+
+**Limits**
+
+* The whole-warehouse call was not run on these problems. That the graph makes the call cheaper without losing accuracy rests on the five problems of section 6.12 only.
+* "No clear loss" is not proof of equality: 42 problems can miss a small difference.
+* The other departments are unconnected to the figure, so the graph removes them perfectly. Real warehouses share tables between departments.
+* These are the hidden problems of sections 6.9 and 6.11 in a larger setting, not 54 new ones. They were drafted with an AI assistant from the maker of the large model.
+* One large model, one run.

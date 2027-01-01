@@ -73,3 +73,11 @@ def test_one_call_methods_get_everything_or_only_the_upstream_part(large):
     assert "payslips" not in part and "minutes" in part and "raw_calls:" in part and "model stg_calls built" in part
     assert set(sb.ground_truth.propagation_path) <= set(p["shown"].graph) and len(p["shown"].graph) < 25
     assert len(whole) > 3 * len(part)
+
+
+def test_no_table_name_is_used_twice():
+    for pipe in suite_c.PIPES.values():
+        deep, seen = suite_l.deepen(pipe), set()
+        for names in [{*deep.types, *deep.models}, *({*d["raw"], *d["models"]} for d in map(suite_l._department, suite_l.DEPARTMENTS))]:
+            assert not seen & names, pipe.name
+            seen |= names

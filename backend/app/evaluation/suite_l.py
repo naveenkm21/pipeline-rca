@@ -35,7 +35,7 @@ DEPARTMENTS = [
     ("webshop", "web_orders", "shoppers", "countries", "basket_value"), ("returns", "return_requests", "return_reasons", "reason_groups", "refund_value"),
     ("subscriptions", "renewals", "subscriptions", "tiers", "renewal_value"), ("events", "registrations", "attendees", "venues", "ticket_price"),
     ("training", "course_bookings", "learners", "courses", "course_price"), ("facilities", "work_orders", "buildings", "districts", "repair_cost"),
-    ("security", "badge_scans", "badges", "sites", "scan_seconds"), ("insurance", "claims", "policies", "products", "claim_value"),
+    ("security", "badge_scans", "badges", "gates", "scan_seconds"), ("insurance", "claims", "policies", "products", "claim_value"),
     ("treasury", "transfers", "bank_accounts", "banks", "transfer_value"), ("production", "batches", "machines", "plants", "batch_weight"),
     ("quality", "inspections", "inspectors", "labs", "defect_rate"), ("catering", "meals", "canteens", "regions_served", "meal_price"),
     ("rental", "bookings", "apartments", "cities", "booking_value"), ("parking", "parking_stays", "car_parks", "operators", "stay_price"),
